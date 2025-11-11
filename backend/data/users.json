@@ -1,0 +1,19 @@
+[
+  {
+    "id": "daf3b011-dbfd-4904-b97c-cd20e8eabd83",
+    "name": "Emilie Aubert",
+    "email": "admin@immosphere.fr",
+    "passwordHash": "$2b$10$qwh.46iKQRWOtTlXgMvZ7.ODkF/Fb7IT8pWhbMIwg/EIZB0oO/udG",
+    "role": "admin",
+    "phone": "+33 6 88 77 11 22",
+    "createdAt": "2025-11-11T01:34:37.832Z"
+  },
+  {
+    "id": "4b8d22f5-85c1-4a32-b9ae-13405a488a79",
+    "name": "Bobbie Brock",
+    "email": "melvinphyllisakou@gmail.com",
+    "passwordHash": "$2b$10$8JwbcpPvxa/E1syvILpJyuBAbUULmabTANFTnhQ0mU21qS35GLHhy",
+    "role": "user",
+    "createdAt": "2025-11-11T02:10:18.723Z"
+  }
+]

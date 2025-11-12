@@ -104,6 +104,29 @@ NEXT_PUBLIC_FIREBASE_APP_ID=...
 
 ---
 
+## Onboarding développeur : récupérer les secrets
+
+1. **Cloner le dépôt / obtenir l’accès** (GitHub ou archive).
+2. **Firebase**
+   - Créer un projet ou demander l’ajout à celui existant.
+   - Dans Console Firebase → *Realtime Database* → récupérer l’URL (ex. `https://...firebaseio.com/gestion-immobilier`).
+   - Si la base n’est pas publique en lecture/écriture, générer un secret (“Database secret”) et le placer dans `FIREBASE_DATABASE_SECRET`.
+   - Dans *Project settings* → *General* → *SDK setup and configuration* → récupérer les clés Web (`NEXT_PUBLIC_FIREBASE_*`).
+3. **Stripe**
+   - Ouvrir le Dashboard (mode test) → *Developers* → *API keys* → copier `sk_test_...` et le coller dans `STRIPE_SECRET_KEY`.
+   - Vérifier que les webhooks test pointent vers `http://localhost:4000/api/payments/webhook` si besoin.
+4. **EmailJS**
+   - Créer un service (`service_xxx`), deux templates (rappels + messages personnalisés).
+   - *Account → API keys* : récupérer la clé publique (`user_id`) et créer une clé privée/access token (obligatoire pour l’API côté serveur).
+   - Copier les IDs dans les variables `EMAILJS_*` des deux `.env`.
+5. **Fichiers `.env`**
+   - `backend/.env` : dupliquer `backend/.env.example` (`cp backend/.env.example backend/.env`) puis remplir les valeurs ci-dessus.
+   - `frontend/.env.local` : idem à partir de l’exemple fourni (`cp frontend/.env.example frontend/.env.local` si présent, sinon créer).
+
+Une fois ces secrets obtenus, vous pouvez lancer les étapes suivantes.
+
+---
+
 ## Installation & démarrage
 
 1. **Cloner le dépôt**

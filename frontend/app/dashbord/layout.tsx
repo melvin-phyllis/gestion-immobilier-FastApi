@@ -1,20 +1,22 @@
 'use client';
 
+import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { toast } from "react-toastify";
 import {
   LuBell,
   LuCreditCard,
   LuHouse,
+  LuKey,
   LuLayoutDashboard,
   LuMail,
   LuSearch,
   LuUsers,
+  LuWallet,
   LuZap,
 } from "react-icons/lu";
-import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
+import { toast } from "react-toastify";
 import { firebaseApp } from "../../firebase/config";
 import { authStorage, logoutFirebase, persistFirebaseSession, type AuthUser } from "../../lib/auth-client";
 
@@ -22,6 +24,8 @@ const navItems = [
   { label: "Vue generale", href: "/dashbord", icon: LuLayoutDashboard },
   { label: "Actions rapides", href: "/dashbord/actions", icon: LuZap },
   { label: "Paiements", href: "/dashbord/paiements", icon: LuCreditCard },
+  { label: "Loyers auto", href: "/dashbord/loyers", icon: LuWallet },
+  { label: "Locations", href: "/dashbord/locations", icon: LuKey },
   { label: "Messages", href: "/dashbord/messages", icon: LuMail },
   { label: "Locataires", href: "/dashbord/locataires", icon: LuUsers },
   { label: "Proprietes", href: "/dashbord/proprietes", icon: LuHouse },
@@ -82,9 +86,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     ) ?? navItems[0];
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-sky-100 text-slate-900">
-      <div className="flex min-h-screen">
-        <aside className="hidden w-64 flex-col border-r border-sky-100 bg-white/90 px-4 py-6 shadow-xl shadow-sky-100/70 lg:flex">
+    <main className="flex min-h-screen flex-col bg-gradient-to-br from-sky-50 via-white to-sky-100 text-slate-900">
+      <div className="flex flex-1">
+        <aside className="hidden w-64 flex-col border-r border-sky-100 bg-white/90 px-4 py-6 shadow-xl shadow-sky-100/70 xl:flex">
           <Link
             href="/"
             className="flex items-center gap-3 rounded-2xl border border-sky-100 bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm"
@@ -101,11 +105,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-3 rounded-2xl border px-3 py-2 transition ${
-                    isActive
+                  className={`flex items-center gap-3 rounded-2xl border px-3 py-2 transition ${isActive
                       ? "border-sky-300 bg-sky-50 text-sky-700 shadow-sm shadow-sky-100"
                       : "border-transparent text-slate-500 hover:border-sky-100 hover:bg-sky-50 hover:text-slate-900"
-                  }`}
+                    }`}
                 >
                   <Icon className="h-4 w-4" />
                   {item.label}
@@ -116,7 +119,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </aside>
 
         <div className="flex flex-1 flex-col">
-          <header className="sticky top-0 z-20 border-b border-sky-100 bg-white/90 px-4 py-4 shadow-sm backdrop-blur">
+          <header className="sticky top-0 z-20 border-b border-sky-100 bg-white/95 px-4 py-4 shadow-sm backdrop-blur">
             <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-4">
               <div>
                 <p className="text-[0.6rem] uppercase tracking-[0.45em] text-slate-400">Espace proprietaire</p>
@@ -148,30 +151,35 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 </div>
               </div>
             </div>
-
-            <div className="mt-4 flex gap-2 overflow-x-auto text-xs uppercase tracking-[0.35em] text-slate-500 lg:hidden">
-              {navItems.map((item) => {
-                const isActive = item.href === "/dashbord" ? pathname === item.href : pathname?.startsWith(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`whitespace-nowrap rounded-full border px-3 py-1 ${
-                      isActive ? "border-sky-400 bg-sky-100 text-sky-700" : "border-sky-100 bg-white"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </div>
           </header>
 
-          <div className="flex-1 overflow-y-auto px-4 py-8">
+          <div className="flex-1 overflow-y-auto px-3 py-6 sm:px-4 sm:py-8">
             <div className="mx-auto w-full max-w-6xl space-y-6 text-slate-900">{children}</div>
           </div>
         </div>
       </div>
+
+      <nav className="sticky bottom-0 z-40 border-t border-sky-100 bg-white/95 px-3 py-2 shadow-lg shadow-sky-100/80 xl:hidden">
+        <ul className="flex items-stretch gap-2 overflow-x-auto text-[0.55rem] font-semibold uppercase tracking-[0.25em] text-slate-400">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.href === "/dashbord" ? pathname === item.href : pathname?.startsWith(item.href);
+            return (
+              <li key={item.href} className="min-w-[72px]">
+                <Link
+                  href={item.href}
+                  className={`flex flex-col items-center rounded-2xl border px-2 py-2 text-2sm ${
+                    isActive ? "border-sky-300 bg-sky-50 text-sky-700" : "border-transparent text-slate-400"
+                  }`}
+                >
+                  <Icon className="mb-1 h-4 w-4 text-[7px]" />
+                  <span className="text-[7px]">{item.label.split(" ")[0]}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </main>
   );
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { authStorage } from "../../../lib/auth-client";
+import { sendCustomEmail } from "../../../lib/email";
 import { useGestionStore, type Property, type Tenant } from "../GestionStore";
 
 type Template = {
@@ -93,6 +94,7 @@ export default function DashboardMessages() {
   const [body, setBody] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [isSending, setIsSending] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -203,54 +205,88 @@ export default function DashboardMessages() {
     const tenant = ownedTenants.find((item) => item.id === tenantId) ?? null;
     hydrateMessage(selectedTemplateId, tenant);
   };
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!subject.trim() || !body.trim() || !selectedTenant) return;
-    setHistory((prev) => [
-      {
-        id: crypto.randomUUID(),
-        tenantName: selectedTenant.name,
-        channel,
+    if (!selectedTenant.email) {
+      toast.error("Ce locataire ne dispose pas d'adresse email.");
+      return;
+    }
+    try {
+      setIsSending(true);
+      const property = selectedTenant.propertyId ? propertyDictionary[selectedTenant.propertyId] : undefined;
+      const context = buildContext(selectedTenant, property);
+      const dashboardLinkEnv = process.env.NEXT_PUBLIC_APP_URL;
+      const dashboardLink =
+        (dashboardLinkEnv && dashboardLinkEnv.trim().length ? dashboardLinkEnv : undefined) ??
+        (typeof window !== "undefined" ? window.location.origin : "");
+      const logoUrl =
+        process.env.NEXT_PUBLIC_EMAIL_LOGO_URL ??
+        (dashboardLink ? `${dashboardLink.replace(/\/$/, "")}/logo.png` : "");
+      await sendCustomEmail({
+        toEmail: selectedTenant.email,
+        toName: selectedTenant.name,
         subject: subject.trim(),
         body: body.trim(),
-        sentAt: new Date(),
-      },
-      ...prev,
-    ]);
-    const successMessage = `Message envoye a ${selectedTenant.name}.`;
-    setFeedback(successMessage);
-    toast.success(successMessage);
+        propertyName: context.propertyName,
+        amountDue: context.amountDue,
+        dueDate: context.dueDate,
+        dashboardLink,
+        logoUrl,
+        tenantEmail: selectedTenant.email,
+      });
+      setHistory((prev) => [
+        {
+          id: crypto.randomUUID(),
+          tenantName: selectedTenant.name,
+          channel,
+          subject: subject.trim(),
+          body: body.trim(),
+          sentAt: new Date(),
+        },
+        ...prev,
+      ]);
+      const successMessage = `Message envoye a ${selectedTenant.name}.`;
+      setFeedback(successMessage);
+      toast.success(successMessage);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Impossible d'envoyer le message.";
+      toast.error(message);
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const hasTenants = ownedTenants.length > 0;
 
   return (
-    <section className="grid gap-6 text-slate-900 lg:grid-cols-[360px,minmax(0,1fr)]">
-      <aside className="space-y-4">
-        <article className="rounded-2xl border border-sky-100 bg-white/90 p-5 shadow-xl shadow-sky-100/80">
-          <h2 className="text-sm font-semibold text-slate-900">Templates</h2>
-          <ul className="mt-3 space-y-2 text-sm">
-            {templates.map((template) => (
-              <li key={template.id}>
-                <button
-                  type="button"
-                  onClick={() => handleTemplateSelect(template.id)}
-                  className={`w-full rounded-xl border px-3 py-2 text-left transition ${
-                    template.id === selectedTemplateId
-                      ? "border-sky-300 bg-sky-50 text-sky-700 shadow-sm"
-                      : "border-sky-100 bg-white text-slate-500 hover:border-sky-200"
-                  }`}
-                >
-                  <p className="font-semibold">{template.label}</p>
-                  <p className="text-xs text-slate-400 line-clamp-2">{template.body}</p>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </article>
-      </aside>
+    <section className="dashboard-shell text-slate-900">
+      <div className="grid gap-6 lg:grid-cols-[320px,minmax(0,1fr)]">
+        <aside className="space-y-4">
+          <article className="dashboard-card">
+            <h2 className="text-sm font-semibold text-slate-900">Templates</h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              {templates.map((template) => (
+                <li key={template.id}>
+                  <button
+                    type="button"
+                    onClick={() => handleTemplateSelect(template.id)}
+                    className={`w-full rounded-xl border px-3 py-2 text-left transition ${
+                      template.id === selectedTemplateId
+                        ? "border-sky-300 bg-sky-50 text-sky-700 shadow-sm"
+                        : "border-sky-100 bg-white text-slate-500 hover:border-sky-200"
+                    }`}
+                  >
+                    <p className="font-semibold">{template.label}</p>
+                    <p className="text-xs text-slate-400 line-clamp-2">{template.body}</p>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </article>
+        </aside>
 
-      <div className="space-y-6">
-        <article className="rounded-2xl border border-sky-100 bg-white/90 p-6 shadow-2xl shadow-sky-100/80">
+        <div className="space-y-6">
+          <article className="dashboard-panel">
           <header className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Composer</p>
@@ -259,11 +295,11 @@ export default function DashboardMessages() {
                 Utilisez les variables dynamiques pour gagner du temps ({ownedTenants.length} dossiers).
               </p>
             </div>
-            <div className="flex flex-wrap gap-2 text-xs">
+            <div className="flex w-full flex-col gap-2 text-xs sm:flex-row sm:items-center sm:justify-end">
               <select
                 value={channel}
                 onChange={(event) => setChannel(event.target.value)}
-                className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1 uppercase tracking-[0.35em] text-slate-600 focus:outline-none"
+                className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1 uppercase tracking-[0.35em] text-slate-600 focus:outline-none sm:w-auto"
               >
                 <option value="email">Email</option>
                 <option value="sms">SMS</option>
@@ -273,7 +309,7 @@ export default function DashboardMessages() {
                 value={selectedTenantId ?? ""}
                 onChange={(event) => handleTenantSelect(event.target.value)}
                 disabled={!hasTenants || loadingTenants}
-                className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1 uppercase tracking-[0.35em] text-slate-600 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-300"
+                className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1 uppercase tracking-[0.35em] text-slate-600 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-300 sm:w-auto"
               >
                 {ownedTenants.map((tenant) => (
                   <option key={tenant.id} value={tenant.id}>
@@ -310,10 +346,10 @@ export default function DashboardMessages() {
                 <button
                   type="button"
                   onClick={handleSend}
-                  disabled={!subject.trim() || !body.trim()}
+                  disabled={!subject.trim() || !body.trim() || isSending}
                   className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-sky-200 transition hover:bg-sky-500 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
                 >
-                  Envoyer
+                  {isSending ? "Envoi en cours..." : "Envoyer"}
                 </button>
               </div>
 
@@ -326,7 +362,7 @@ export default function DashboardMessages() {
           )}
         </article>
 
-        <article className="rounded-2xl border border-sky-100 bg-white/90 p-6 shadow-2xl shadow-sky-100/80">
+        <article className="dashboard-panel">
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Historique</p>
@@ -356,6 +392,7 @@ export default function DashboardMessages() {
             )}
           </ul>
         </article>
+        </div>
       </div>
     </section>
   );

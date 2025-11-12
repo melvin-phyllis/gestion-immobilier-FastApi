@@ -27,6 +27,8 @@ export type Tenant = {
   propertyId: string | null;
   ownerId: string;
   note?: string;
+  entryDate: string;
+  paymentMonths: number;
 };
 
 export type TenantInput = Omit<Tenant, "id">;
@@ -76,7 +78,7 @@ const initialProperties: Property[] = [
   },
 ];
 
-const firebaseBaseUrl = process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL?.replace(/\/$/, "");
+const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 
 const adminAccount: Admin = {
   id: "admin-1",
@@ -86,30 +88,30 @@ const adminAccount: Admin = {
   phone: "+33 6 88 77 11 22",
 };
 
-const ensureTenantUrl = (id?: string) => {
-  if (!firebaseBaseUrl) {
-    throw new Error("NEXT_PUBLIC_FIREBASE_DATABASE_URL est manquante pour la connexion Firebase.");
+const ensureApiBase = () => {
+  if (!apiBaseUrl) {
+    throw new Error("NEXT_PUBLIC_API_URL est manquante pour communiquer avec l'API Express.");
   }
-  const suffix = id ? `/${id}` : "";
-  return `${firebaseBaseUrl}/locataires${suffix}.json`;
+  return apiBaseUrl;
 };
 
-const ensurePropertyUrl = (id?: string) => {
-  if (!firebaseBaseUrl) {
-    throw new Error("NEXT_PUBLIC_FIREBASE_DATABASE_URL est manquante pour la connexion Firebase.");
-  }
-  const suffix = id ? `/${id}` : "";
-  return `${firebaseBaseUrl}/proprietes${suffix}.json`;
-};
+const propertyEndpoint = (id?: string) => `${ensureApiBase()}/api/properties${id ? `/${id}` : ""}`;
+const tenantEndpoint = (id?: string) => `${ensureApiBase()}/api/tenants${id ? `/${id}` : ""}`;
 
 const sanitizeTenantInput = (input: TenantInput) => {
   if (!input.ownerId) {
     throw new Error("ownerId requis pour creer un locataire.");
   }
+  const normalizedEntryDate = input.entryDate
+    ? new Date(input.entryDate).toISOString().split("T")[0]
+    : new Date().toISOString().split("T")[0];
+  const months = Math.min(Math.max(Number(input.paymentMonths) || 1, 1), 12);
   return {
     ...input,
     propertyId: input.propertyId ?? null,
     note: input.note?.trim() ? input.note : undefined,
+    entryDate: normalizedEntryDate,
+    paymentMonths: months,
   };
 };
 
@@ -127,8 +129,22 @@ const sanitizeTenantPatch = (data: Partial<Tenant>) => {
   if ("note" in patch && patch.note === "") {
     delete patch.note;
   }
+  if ("entryDate" in patch && patch.entryDate) {
+    patch.entryDate = new Date(patch.entryDate).toISOString().split("T")[0];
+  }
+  if ("paymentMonths" in patch && patch.paymentMonths) {
+    patch.paymentMonths = Math.min(Math.max(Number(patch.paymentMonths) || 1, 1), 12);
+  }
   return patch;
 };
+
+const normalizeTenant = (tenant: Tenant): Tenant => ({
+  ...tenant,
+  propertyId: tenant.propertyId ?? null,
+  note: tenant.note ?? undefined,
+  entryDate: tenant.entryDate || new Date().toISOString().split("T")[0],
+  paymentMonths: tenant.paymentMonths ?? 1,
+});
 
 const sanitizePropertyInput = (input: PropertyInput) => {
   if (!input.ownerId) {
@@ -185,19 +201,11 @@ export const useGestionStore = create<DashboardState>((set, get) => ({
     }
     try {
       set({ loadingProperties: true, propertyError: null });
-      const response = await fetch(ensurePropertyUrl());
+      const response = await fetch(propertyEndpoint());
       if (!response.ok) {
         throw new Error("Impossible de recuperer les proprietes.");
       }
-      const snapshot = (await response.json()) ?? {};
-      const properties: Property[] = Object.entries(snapshot).map(([id, value]) => {
-        const record = value as PropertyInput;
-        return {
-          id,
-          ...record,
-          ownerId: record.ownerId || adminAccount.id,
-        };
-      });
+      const properties = ((await response.json()) ?? []) as Property[];
       set({ properties, loadingProperties: false, propertiesLoaded: true });
     } catch (error) {
       set({
@@ -214,19 +222,12 @@ export const useGestionStore = create<DashboardState>((set, get) => ({
     }
     try {
       set({ loadingTenants: true, tenantError: null });
-      const response = await fetch(ensureTenantUrl());
+      const response = await fetch(tenantEndpoint());
       if (!response.ok) {
         throw new Error("Impossible de recuperer les locataires.");
       }
-      const snapshot = (await response.json()) ?? {};
-      const tenants: Tenant[] = Object.entries(snapshot).map(([id, value]) => {
-        const record = value as TenantInput;
-        return {
-          id,
-          ...record,
-          ownerId: record.ownerId || adminAccount.id,
-        };
-      });
+      const payload = ((await response.json()) ?? []) as Tenant[];
+      const tenants = payload.map((tenant) => normalizeTenant(tenant));
       set({ tenants, loadingTenants: false, tenantsLoaded: true });
     } catch (error) {
       set({
@@ -239,7 +240,7 @@ export const useGestionStore = create<DashboardState>((set, get) => ({
   },
   addProperty: async (input) => {
     const payload = sanitizePropertyInput(input);
-    const response = await fetch(ensurePropertyUrl(), {
+    const response = await fetch(propertyEndpoint(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -247,14 +248,12 @@ export const useGestionStore = create<DashboardState>((set, get) => ({
     if (!response.ok) {
       throw new Error("Impossible d enregistrer la propriete.");
     }
-    const data = await response.json();
-    const generatedId = typeof data?.name === "string" ? data.name : crypto.randomUUID();
-    const newProperty: Property = { ...payload, id: generatedId };
+    const newProperty = (await response.json()) as Property;
     set((state) => ({ properties: [...state.properties, newProperty] }));
   },
   updateProperty: async (id, data) => {
     const patch = sanitizePropertyPatch(data);
-    const response = await fetch(ensurePropertyUrl(id), {
+    const response = await fetch(propertyEndpoint(id), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
@@ -267,7 +266,7 @@ export const useGestionStore = create<DashboardState>((set, get) => ({
     }));
   },
   deleteProperty: async (id) => {
-    const response = await fetch(ensurePropertyUrl(id), { method: "DELETE" });
+    const response = await fetch(propertyEndpoint(id), { method: "DELETE" });
     if (!response.ok) {
       throw new Error("Impossible de supprimer la propriete.");
     }
@@ -284,7 +283,7 @@ export const useGestionStore = create<DashboardState>((set, get) => ({
     if (payload.propertyId && tenants.some((tenant) => tenant.propertyId === payload.propertyId)) {
       throw new Error("Cette propriete est deja attribuee.");
     }
-    const response = await fetch(ensureTenantUrl(), {
+    const response = await fetch(tenantEndpoint(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -292,9 +291,7 @@ export const useGestionStore = create<DashboardState>((set, get) => ({
     if (!response.ok) {
       throw new Error("Impossible d enregistrer le locataire.");
     }
-    const data = await response.json();
-    const generatedId = typeof data?.name === "string" ? data.name : crypto.randomUUID();
-    const newTenant: Tenant = { ...payload, id: generatedId };
+    const newTenant = normalizeTenant((await response.json()) as Tenant);
     set((state) => ({ tenants: [...state.tenants, newTenant] }));
   },
   updateTenant: async (id, data) => {
@@ -306,7 +303,7 @@ export const useGestionStore = create<DashboardState>((set, get) => ({
     ) {
       throw new Error("Cette propriete est deja attribuee.");
     }
-    const response = await fetch(ensureTenantUrl(id), {
+    const response = await fetch(tenantEndpoint(id), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
@@ -319,7 +316,7 @@ export const useGestionStore = create<DashboardState>((set, get) => ({
     }));
   },
   deleteTenant: async (id) => {
-    const response = await fetch(ensureTenantUrl(id), { method: "DELETE" });
+    const response = await fetch(tenantEndpoint(id), { method: "DELETE" });
     if (!response.ok) {
       throw new Error("Impossible de supprimer le locataire.");
     }

@@ -18,6 +18,17 @@ const tenantStatusColor: Record<TenantStatus, string> = {
   late: "bg-rose-100 text-rose-700",
 };
 
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
+const isValidEmail = (value: string) => emailRegex.test(value.trim().toLowerCase());
+const isValidPhone = (value: string) => value.replace(/\D/g, "").length >= 6;
+const formatDate = (value: string) => {
+  if (!value) return "Date inconnue";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.valueOf())) return value;
+  return parsed.toLocaleDateString("fr-FR");
+};
+const monthsOptions = Array.from({ length: 12 }, (_, index) => index + 1);
+
 type TenantFormState = {
   name: string;
   email: string;
@@ -25,16 +36,20 @@ type TenantFormState = {
   status: TenantStatus;
   propertyId: string;
   note: string;
+  entryDate: string;
+  paymentMonths: number;
 };
 
-const emptyForm: TenantFormState = {
+const buildEmptyForm = (): TenantFormState => ({
   name: "",
   email: "",
   phone: "",
   status: "pending",
   propertyId: "",
   note: "",
-};
+  entryDate: new Date().toISOString().split("T")[0],
+  paymentMonths: 1,
+});
 
 export default function DashboardLocataires() {
   const tenants = useGestionStore((state) => state.tenants);
@@ -47,7 +62,7 @@ export default function DashboardLocataires() {
   const updateTenant = useGestionStore((state) => state.updateTenant);
   const deleteTenant = useGestionStore((state) => state.deleteTenant);
   const loadTenants = useGestionStore((state) => state.loadTenants);
-  const [form, setForm] = useState<TenantFormState>(emptyForm);
+  const [form, setForm] = useState<TenantFormState>(() => buildEmptyForm());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -65,11 +80,19 @@ export default function DashboardLocataires() {
     });
   }, [loadProperties, loadTenants, tenantsLoaded]);
 
-  useEffect(() => {
-    if (tenantError) {
-      toast.error(tenantError);
+  const friendlyTenantError = useMemo(() => {
+    if (!tenantError) return null;
+    if (tenantError.toLowerCase().includes("failed to fetch")) {
+      return "Impossible de joindre l'API. Vérifiez que le serveur est démarré.";
     }
+    return tenantError;
   }, [tenantError]);
+
+  useEffect(() => {
+    if (friendlyTenantError) {
+      toast.error(friendlyTenantError);
+    }
+  }, [friendlyTenantError]);
 
   const ownedTenants = useMemo(() => {
     if (!currentUser) return tenants;
@@ -107,15 +130,41 @@ export default function DashboardLocataires() {
     return { total, active, pending, late, assignmentRate };
   }, [ownedTenants]);
 
-  const isValid = form.name.trim() && form.email.trim() && form.phone.trim();
+  const validationMessage = useMemo(() => {
+    if (!form.name.trim()) return "Le nom du locataire est requis.";
+    if (!form.email.trim()) return "L email du locataire est requis.";
+    if (!isValidEmail(form.email)) return "L email du locataire est invalide.";
+    if (!form.phone.trim()) return "Le numero de telephone est requis.";
+    if (!isValidPhone(form.phone)) return "Le numero de telephone doit contenir au moins 6 chiffres.";
+    if (!form.entryDate) return "La date d entree est requise.";
+    if (Number.isNaN(new Date(form.entryDate).valueOf())) return "La date d entree est invalide.";
+    if (!form.paymentMonths || form.paymentMonths < 1 || form.paymentMonths > 12) {
+      return "Le nombre de mois doit etre compris entre 1 et 12.";
+    }
+    return null;
+  }, [form]);
+
+  const isValid = !validationMessage;
+
+  useEffect(() => {
+    if (!validationMessage && formError) {
+      setFormError(null);
+    }
+  }, [validationMessage, formError]);
 
   const resetForm = () => {
-    setForm(emptyForm);
+    setForm(buildEmptyForm());
     setEditingId(null);
   };
 
   const handleSubmit = async () => {
-    if (!isValid || isSaving) return;
+    if (!isValid || isSaving) {
+      if (validationMessage) {
+        setFormError(validationMessage);
+        toast.error(validationMessage);
+      }
+      return;
+    }
     if (!currentUser) {
       setFormError("Session invalide, veuillez vous reconnecter.");
       return;
@@ -155,6 +204,8 @@ export default function DashboardLocataires() {
       status: tenant.status,
       propertyId: tenant.propertyId ?? "",
       note: tenant.note ?? "",
+      entryDate: tenant.entryDate,
+      paymentMonths: tenant.paymentMonths ?? 1,
     });
   };
 
@@ -173,8 +224,8 @@ export default function DashboardLocataires() {
   };
 
   return (
-    <div className="space-y-8">
-      <section className="rounded-[2.5rem] border border-sky-100 bg-white/90 p-10 shadow-2xl shadow-sky-100/80">
+    <section className="dashboard-shell space-y-8">
+      <section className="dashboard-panel">
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Espace locataires</p>
@@ -194,7 +245,7 @@ export default function DashboardLocataires() {
       </section>
 
       <div className="grid gap-6 xl:grid-cols-[1.06fr,0.94fr]">
-        <section className="space-y-4 rounded-[2.5rem] border border-sky-100 bg-white/90 p-8 shadow-xl shadow-sky-100/70">
+        <section className="space-y-4 rounded-[1.75rem] border border-sky-100 bg-white/95 p-5 shadow-xl shadow-sky-100/70 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Dossiers locataires</p>
@@ -205,8 +256,10 @@ export default function DashboardLocataires() {
             </span>
           </div>
 
-          {tenantError ? (
-            <p className="rounded-2xl border border-rose-100 bg-rose-50/80 px-4 py-3 text-sm text-rose-600">{tenantError}</p>
+          {friendlyTenantError ? (
+            <p className="rounded-2xl border border-rose-100 bg-rose-50/80 px-4 py-3 text-sm text-rose-600">
+              {friendlyTenantError}
+            </p>
           ) : null}
           <ul className="space-y-4">
             {loadingTenants && !ownedTenants.length ? (
@@ -232,7 +285,7 @@ export default function DashboardLocataires() {
                       {tenantStatusLabel[tenant.status]}
                     </span>
                   </div>
-                  <dl className="mt-4 grid gap-3 text-xs uppercase text-slate-400 md:grid-cols-3">
+                  <dl className="mt-4 grid gap-3 text-xs uppercase text-slate-400 md:grid-cols-4">
                     <div className="flex items-center gap-2 text-slate-600">
                       <LuMail className="h-4 w-4 text-slate-400" aria-hidden="true" />
                       <span className="truncate text-sm normal-case text-slate-700">{tenant.email}</span>
@@ -241,8 +294,16 @@ export default function DashboardLocataires() {
                       <LuPhoneCall className="h-4 w-4 text-slate-400" aria-hidden="true" />
                       <span className="text-sm normal-case text-slate-700">{tenant.phone}</span>
                     </div>
-                    <div className="text-sm normal-case text-slate-600">{tenant.note || "Aucune note"}</div>
+                    <div className="text-sm normal-case text-slate-600">
+                      Entree le {formatDate(tenant.entryDate)}
+                    </div>
+                    <div className="text-sm normal-case text-slate-600">
+                      Cycle {tenant.paymentMonths ?? 1} mois
+                    </div>
                   </dl>
+                  <div className="mt-2 text-xs uppercase text-slate-400">
+                    {tenant.note ? <span className="text-sm normal-case text-slate-600">{tenant.note}</span> : "Aucune note"}
+                  </div>
                   <div className="mt-4 flex flex-wrap gap-3 text-xs uppercase tracking-[0.35em]">
                     <button
                       type="button"
@@ -284,7 +345,7 @@ export default function DashboardLocataires() {
           error={formError}
         />
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -318,7 +379,7 @@ const TenantForm = ({
   isSaving,
   error,
 }: TenantFormProps) => {
-  const updateField = (field: keyof TenantFormState, value: string) => {
+  const updateField = <K extends keyof TenantFormState>(field: K, value: TenantFormState[K]) => {
     setForm({ ...form, [field]: value });
   };
 
@@ -395,6 +456,31 @@ const TenantForm = ({
           {!properties.length ? (
             <p className="text-xs text-slate-400">Toutes vos proprietes sont deja attribuees.</p>
           ) : null}
+        </label>
+
+        <label className="space-y-1 text-sm text-slate-600">
+          Date d entree
+          <input
+            type="date"
+            value={form.entryDate}
+            onChange={(event) => updateField("entryDate", event.target.value)}
+            className="w-full rounded-2xl border border-slate-200 px-3 py-2 text-sm shadow-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100"
+          />
+        </label>
+
+        <label className="space-y-1 text-sm text-slate-600">
+          Nombre de mois factures
+          <select
+            value={form.paymentMonths}
+            onChange={(event) => updateField("paymentMonths", Number(event.target.value))}
+            className="w-full rounded-2xl border border-slate-200 px-3 py-2 text-sm shadow-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100"
+          >
+            {monthsOptions.map((month) => (
+              <option key={month} value={month}>
+                {month} mois
+              </option>
+            ))}
+          </select>
         </label>
 
         <label className="space-y-1 text-sm text-slate-600">

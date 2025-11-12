@@ -18,6 +18,7 @@
     "express": "^5.1.0",
     "fs-extra": "^11.3.2",
     "jsonwebtoken": "^9.0.2",
+    "node-cron": "^3.0.3",
     "stripe": "^19.3.0"
   },
   "devDependencies": {

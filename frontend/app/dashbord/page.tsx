@@ -126,10 +126,10 @@ export default function DashboardOverview() {
   const isLoading = loadingProperties || loadingTenants;
 
   return (
-    <section className="space-y-8">
-      <header className="rounded-[2.5rem] border border-sky-100 bg-white/90 px-8 py-6 shadow-xl shadow-sky-100/80">
+    <section className="dashboard-shell">
+      <header className="dashboard-card">
         <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Cockpit proprietaire</p>
-        <h1 className="mt-3 text-3xl font-semibold leading-tight text-slate-900">
+        <h1 className="mt-3 text-2xl font-semibold leading-tight text-slate-900 sm:text-3xl">
           Bonjour {currentName}, voici votre vue generale.
         </h1>
         <p className="mt-2 text-sm text-slate-500">
@@ -139,7 +139,7 @@ export default function DashboardOverview() {
 
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
           {stats.map((stat) => (
-            <article key={stat.label} className="rounded-2xl border border-sky-100 bg-sky-50/80 p-4 shadow-inner shadow-white">
+            <article key={stat.label} className="dashboard-card-soft">
               <p className="text-[0.6rem] uppercase tracking-[0.35em] text-slate-400">{stat.label}</p>
               <p className="mt-2 text-3xl font-semibold text-slate-900">{isLoading ? "..." : stat.value}</p>
               <p className="text-xs text-emerald-500">{stat.detail}</p>
@@ -149,21 +149,21 @@ export default function DashboardOverview() {
       </header>
 
       <section className="grid gap-6 lg:grid-cols-[1.1fr,0.9fr]">
-        <article className="rounded-[2.5rem] border border-sky-100 bg-white/90 p-8 shadow-xl shadow-sky-100/80">
+        <article className="dashboard-panel">
           <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Synthese</p>
           <h2 className="mt-2 text-2xl font-semibold text-slate-900">Flux mensuels</h2>
           <p className="mt-3 text-sm text-slate-500">
             Les montants sont calcules a partir des loyers et charges declares sur vos biens occupes.
           </p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-sky-100 bg-sky-50 p-4">
+            <div className="dashboard-card-soft">
               <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Loyers theoriques</p>
               <p className="mt-2 text-2xl font-semibold text-slate-900">
                 {isLoading ? "..." : formatCurrency(totalRent)}
               </p>
               <p className="text-sm text-emerald-500">{occupiedCount} lots occupes</p>
             </div>
-            <div className="rounded-2xl border border-sky-100 bg-sky-50 p-4">
+            <div className="dashboard-card-soft">
               <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Charges provisionnees</p>
               <p className="mt-2 text-2xl font-semibold text-slate-900">
                 {isLoading ? "..." : formatCurrency(totalCharges)}
@@ -173,13 +173,16 @@ export default function DashboardOverview() {
           </div>
         </article>
 
-        <article className="rounded-[2.5rem] border border-sky-100 bg-white/90 p-8 shadow-xl shadow-sky-100/80">
+        <article className="dashboard-panel">
           <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Feuille de route</p>
           <h2 className="mt-2 text-2xl font-semibold text-slate-900">Timeline prioritaire</h2>
           <ul className="mt-6 space-y-3 text-sm">
             {timeline.length ? (
               timeline.map((event, index) => (
-                <li key={`${event.title}-${index}`} className="rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3">
+                <li
+                  key={`${event.title}-${index}`}
+                  className="rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 shadow-inner shadow-white sm:px-5"
+                >
                   <div className="flex items-center justify-between">
                     <p className="font-semibold text-slate-900">{event.title}</p>
                     <span className="text-xs uppercase tracking-[0.35em] text-slate-400">{event.date}</span>

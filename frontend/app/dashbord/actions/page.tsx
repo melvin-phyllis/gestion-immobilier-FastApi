@@ -17,11 +17,11 @@ const quickActions = [
     href: "/dashbord/paiements",
   },
   {
-    title: "Envoyer un message personnalise",
-    description: "Selectionnez vos locataires et envoyez une note ciblee.",
+    title: "Envoyer un message de rappel",
+    description: "Planifiez et suivez les relances loyers au meme endroit.",
     icon: LuMessageSquare,
-    cta: "Rediger",
-    href: "/dashbord/messages",
+    cta: "Ouvrir",
+    href: "/dashbord/loyers",
   },
   {
     title: "Importer des documents",

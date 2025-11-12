@@ -53,21 +53,6 @@ type PaymentHistoryEntry = {
   paymentMonths?: number | null;
 };
 
-type ReminderSummary = {
-  reminderDate: string;
-  dueDate: string;
-  totalRecipients: number;
-  reminders: Array<{
-    tenantId: string;
-    tenantName: string;
-    tenantEmail: string;
-    propertyName: string;
-    amount: number;
-    amountFormatted: string;
-    paymentMonths: number;
-  }>;
-};
-
 const currencyFormatter = new Intl.NumberFormat("fr-FR", {
   style: "currency",
   currency: "EUR",
@@ -97,9 +82,6 @@ export default function DashboardPaiements() {
   const [processingTenantId, setProcessingTenantId] = useState<string | null>(null);
   const [paymentHistory, setPaymentHistory] = useState<PaymentHistoryEntry[]>([]);
   const [paymentHistoryLoading, setPaymentHistoryLoading] = useState(false);
-  const [reminderSummary, setReminderSummary] = useState<ReminderSummary | null>(null);
-  const [reminderLoading, setReminderLoading] = useState(false);
-  const [reminderError, setReminderError] = useState<string | null>(null);
   const searchParams = useSearchParams();
   const checkoutStatus = searchParams?.get("status");
 
@@ -225,45 +207,9 @@ export default function DashboardPaiements() {
     }
   }, [ownerId]);
 
-  const fetchReminderSummary = useCallback(async () => {
-    if (!ownerId) return;
-    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "";
-    if (!apiBase) return;
-    try {
-      setReminderLoading(true);
-      setReminderError(null);
-      const response = await fetch(`${apiBase}/api/reminders/upcoming?ownerId=${encodeURIComponent(ownerId)}`).catch(
-        (error: unknown) => {
-          if (error instanceof TypeError) {
-            throw new Error("API_INACCESSIBLE");
-          }
-          throw error;
-        },
-      );
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data?.message || "Impossible de recuperer les rappels automatiques.");
-      }
-      const data = (await response.json()) as ReminderSummary;
-      setReminderSummary(data);
-    } catch (error) {
-      const friendlyMessage =
-        error instanceof Error && error.message === "API_INACCESSIBLE"
-          ? "Impossible de contacter l'API des rappels automatiques."
-          : error instanceof Error
-            ? error.message
-            : "Impossible de recuperer les rappels automatiques.";
-      setReminderError(friendlyMessage);
-      toast.error(friendlyMessage);
-    } finally {
-      setReminderLoading(false);
-    }
-  }, [ownerId]);
-
   useEffect(() => {
     refreshHistory();
-    fetchReminderSummary();
-  }, [refreshHistory, fetchReminderSummary]);
+  }, [refreshHistory]);
 
   useEffect(() => {
     if (checkoutStatus === "success") {

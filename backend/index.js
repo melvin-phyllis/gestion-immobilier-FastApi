@@ -14,11 +14,21 @@ require('dotenv').config();
 const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET || 'immosphere_dev_secret';
 const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || '';
+const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || '';
 const FIREBASE_DATABASE_URL = process.env.FIREBASE_DATABASE_URL
   ? process.env.FIREBASE_DATABASE_URL.replace(/\/$/, '')
   : null;
 const FIREBASE_DATABASE_SECRET = process.env.FIREBASE_DATABASE_SECRET || null;
-const stripe = STRIPE_SECRET_KEY ? new Stripe(STRIPE_SECRET_KEY, { apiVersion: '2024-06-20' }) : null;
+const createStripeClient = () => {
+  if (process.env.NODE_ENV === 'test' && globalThis.__TEST_STRIPE_CLIENT__) {
+    return globalThis.__TEST_STRIPE_CLIENT__;
+  }
+  if (!STRIPE_SECRET_KEY) {
+    return null;
+  }
+  return new Stripe(STRIPE_SECRET_KEY, { apiVersion: '2024-06-20' });
+};
+const stripe = createStripeClient();
 const CLIENT_ORIGINS = process.env.CLIENT_ORIGIN
   ? process.env.CLIENT_ORIGIN.split(',').map((origin) => origin.trim())
   : ['http://localhost:3000'];
@@ -28,12 +38,16 @@ const EMAIL_LOGO_URL = process.env.EMAIL_LOGO_URL || `${APP_URL.replace(/\/$/, '
 const EMAILJS_SERVICE_ID = process.env.EMAILJS_SERVICE_ID || '';
 const EMAILJS_REMINDER_TEMPLATE_ID = process.env.EMAILJS_REMINDER_TEMPLATE_ID || '';
 const EMAILJS_PUBLIC_KEY = process.env.EMAILJS_PUBLIC_KEY || '';
-const REMINDER_ENABLED = EMAILJS_SERVICE_ID && EMAILJS_REMINDER_TEMPLATE_ID && EMAILJS_PUBLIC_KEY;
+const EMAILJS_PRIVATE_KEY = process.env.EMAILJS_PRIVATE_KEY || process.env.EMAILJS_ACCESS_TOKEN || '';
+const REMINDER_ENABLED =
+  EMAILJS_SERVICE_ID && EMAILJS_REMINDER_TEMPLATE_ID && EMAILJS_PUBLIC_KEY && EMAILJS_PRIVATE_KEY;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
 const currencyFormatter = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 
 const DATA_DIR = path.join(__dirname, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
+const USE_IN_MEMORY_USERS = process.env.NODE_ENV === 'test';
+let inMemoryUsers = [];
 
 const ADMIN_DEFAULT = {
   name: 'Emilie Aubert',
@@ -43,6 +57,41 @@ const ADMIN_DEFAULT = {
   phone: '+33 6 88 77 11 22',
 };
 
+function isValidEmail(value) {
+  return Boolean(value && EMAIL_REGEX.test(value));
+}
+
+async function sendTemplateEmail(templateParams, { templateId = EMAILJS_REMINDER_TEMPLATE_ID } = {}) {
+  if (!EMAILJS_SERVICE_ID || !templateId || !EMAILJS_PUBLIC_KEY) {
+    throw new Error('Configuration EmailJS manquante.');
+  }
+  const headers = { 'Content-Type': 'application/json' };
+  if (EMAILJS_PRIVATE_KEY) {
+    headers.Authorization = `Bearer ${EMAILJS_PRIVATE_KEY}`;
+  }
+  if (APP_URL) {
+    headers.Origin = APP_URL;
+  }
+  const payload = {
+    service_id: EMAILJS_SERVICE_ID,
+    template_id: templateId,
+    user_id: EMAILJS_PUBLIC_KEY,
+    template_params: templateParams,
+  };
+  if (EMAILJS_PRIVATE_KEY) {
+    payload.accessToken = EMAILJS_PRIVATE_KEY;
+  }
+  const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`EmailJS error ${response.status}: ${text}`);
+  }
+}
+
 const app = express();
 
 app.use(
@@ -51,6 +100,81 @@ app.use(
     credentials: true,
   }),
 );
+
+// Route webhook Stripe doit être avant express.json() car elle nécessite le body brut
+app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), async (req, res, next) => {
+  if (!stripe) {
+    return res.status(500).json({ message: 'Stripe n est pas configure.' });
+  }
+  if (!STRIPE_WEBHOOK_SECRET) {
+    console.warn('[Webhook] STRIPE_WEBHOOK_SECRET non configure, le webhook ne peut pas etre verifie.');
+    return res.status(500).json({ message: 'Configuration webhook manquante.' });
+  }
+  const sig = req.headers['stripe-signature'];
+  if (!sig) {
+    return res.status(400).json({ message: 'Signature Stripe manquante.' });
+  }
+  try {
+    const event = stripe.webhooks.constructEvent(req.body, sig, STRIPE_WEBHOOK_SECRET);
+    if (event.type === 'checkout.session.completed') {
+      const session = event.data.object;
+      const metadata = session.metadata || {};
+      if (session.payment_status === 'paid') {
+        const paymentIntentId = session.payment_intent;
+        let paymentIntent = null;
+        if (paymentIntentId && typeof paymentIntentId === 'string') {
+          paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+        }
+        const charge = paymentIntent?.charges?.data?.[0];
+        const receiptUrl = charge?.receipt_url || null;
+        const tenantEmail = metadata.tenantEmail || session.customer_details?.email;
+        const tenantName = metadata.tenantName || 'Locataire';
+        const propertyName = metadata.propertyName || 'votre logement';
+        const amount = session.amount_total ? Number(session.amount_total) / 100 : 0;
+        const dueDate = metadata.dueDate ? new Date(metadata.dueDate).toLocaleDateString('fr-FR') : new Date().toLocaleDateString('fr-FR');
+        const paymentMonths = metadata.paymentMonths ? Number(metadata.paymentMonths) : 1;
+        if (tenantEmail && isValidEmail(tenantEmail)) {
+          try {
+            await sendTemplateEmail({
+              to_email: tenantEmail,
+              to_name: tenantName,
+              email_subject: `Facture - Paiement reçu pour ${propertyName}`,
+              message_body:
+                `Bonjour ${tenantName},\n\n` +
+                `Nous vous confirmons la réception de votre paiement de ${currencyFormatter.format(amount)} pour ${propertyName}.\n\n` +
+                `Détails du paiement :\n` +
+                `- Montant : ${currencyFormatter.format(amount)}\n` +
+                `- Période : ${paymentMonths} mois\n` +
+                `- Date d'échéance : ${dueDate}\n` +
+                `- Date de paiement : ${new Date().toLocaleDateString('fr-FR')}\n\n` +
+                `${receiptUrl ? `Votre reçu est disponible ici : ${receiptUrl}\n\n` : ''}` +
+                `Merci pour votre paiement.`,
+              property_name: propertyName,
+              amount_due: currencyFormatter.format(amount),
+              due_date: dueDate,
+              dashboard_link: APP_URL,
+              logo_url: EMAIL_LOGO_URL,
+              tenant_name: tenantName,
+              tenant_email: tenantEmail,
+            });
+            console.log(`[Webhook] Facture envoyée à ${tenantEmail} pour le paiement ${session.id}`);
+          } catch (emailError) {
+            console.error('[Webhook] Erreur lors de l\'envoi de la facture:', emailError);
+          }
+        }
+        console.log(`[Webhook] Paiement réussi : ${session.id} pour ${tenantEmail}`);
+      }
+    }
+    res.json({ received: true });
+  } catch (error) {
+    console.error('[Webhook] Erreur de traitement:', error);
+    if (error.type === 'StripeSignatureVerificationError') {
+      return res.status(400).json({ message: 'Signature webhook invalide.' });
+    }
+    next(error);
+  }
+});
+
 app.use(express.json());
 
 function ensureFirebaseConfigured() {
@@ -121,9 +245,7 @@ function mapSnapshot(snapshot, type) {
       ownerId: record.ownerId || DEFAULT_OWNER_ID,
       note: record.note,
       entryDate: record.entryDate || null,
-      paymentMonths: ensureRange(Number(record.paymentMonths) || 1, { min: 1, max: 12 })
-        ? Number(record.paymentMonths) || 1
-        : 1,
+      paymentMonths: normalizeCycleMonths(record.paymentMonths || 1),
     };
   });
 }
@@ -174,11 +296,11 @@ function sanitizeTenantInput(payload = {}) {
   if (!phone || !isValidPhone(phone)) {
     throw createValidationError('Numero de telephone du locataire invalide.');
   }
-  const entryDate = toCleanString(payload.entryDate);
+  const entryDate = normalizeEntryDate(payload.entryDate);
   if (!entryDate || !isValidISODate(entryDate)) {
     throw createValidationError('Date d entree du locataire invalide.');
   }
-  const paymentMonths = Number(payload.paymentMonths ?? 1);
+  const paymentMonths = normalizeCycleMonths(payload.paymentMonths ?? 1);
   if (!ensureRange(paymentMonths, { min: 1, max: 12 })) {
     throw createValidationError('Le nombre de mois a regler doit etre compris entre 1 et 12.');
   }
@@ -232,7 +354,7 @@ function sanitizeTenantPatch(payload = {}) {
     if (payload.entryDate === null) {
       patch.entryDate = null;
     } else {
-      const entryDate = toCleanString(payload.entryDate);
+      const entryDate = normalizeEntryDate(payload.entryDate);
       if (!entryDate || !isValidISODate(entryDate)) {
         throw createValidationError('Date d entree du locataire invalide.');
       }
@@ -240,7 +362,7 @@ function sanitizeTenantPatch(payload = {}) {
     }
   }
   if (payload.paymentMonths !== undefined) {
-    const paymentMonths = Number(payload.paymentMonths);
+    const paymentMonths = normalizeCycleMonths(payload.paymentMonths);
     if (!ensureRange(paymentMonths, { min: 1, max: 12 })) {
       throw createValidationError('Le nombre de mois a regler doit etre compris entre 1 et 12.');
     }
@@ -256,6 +378,9 @@ function sanitizeTenantPatch(payload = {}) {
 }
 
 async function ensureDataStore() {
+  if (USE_IN_MEMORY_USERS) {
+    return;
+  }
   await fs.mkdir(DATA_DIR, { recursive: true });
   try {
     await fs.access(USERS_FILE);
@@ -265,12 +390,19 @@ async function ensureDataStore() {
 }
 
 async function readUsers() {
+  if (USE_IN_MEMORY_USERS) {
+    return inMemoryUsers.map((user) => ({ ...user }));
+  }
   await ensureDataStore();
   const raw = await fs.readFile(USERS_FILE, 'utf8');
   return JSON.parse(raw);
 }
 
 async function writeUsers(users) {
+  if (USE_IN_MEMORY_USERS) {
+    inMemoryUsers = users.map((user) => ({ ...user }));
+    return;
+  }
   await fs.writeFile(USERS_FILE, JSON.stringify(users, null, 2), 'utf8');
 }
 
@@ -288,10 +420,6 @@ function toCleanString(value, { lowercase = false } = {}) {
     return null;
   }
   return lowercase ? str.toLowerCase() : str;
-}
-
-function isValidEmail(value) {
-  return Boolean(value && EMAIL_REGEX.test(value));
 }
 
 function isValidPhone(value) {
@@ -315,27 +443,74 @@ function ensureRange(value, { min, max }) {
   return true;
 }
 
+function normalizeEntryDate(value) {
+  const cleaned = toCleanString(value);
+  if (!cleaned) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) {
+    return cleaned;
+  }
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(cleaned)) {
+    const [day, month, year] = cleaned.split('/');
+    return `${year}-${month}-${day}`;
+  }
+  const parsed = new Date(cleaned);
+  if (Number.isNaN(parsed.valueOf())) {
+    return null;
+  }
+  return parsed.toISOString().split('T')[0];
+}
+
+function normalizeCycleMonths(value) {
+  const months = Number(value);
+  if (Number.isNaN(months) || months < 1) {
+    return 1;
+  }
+  return Math.min(Math.max(Math.round(months), 1), 12);
+}
+
+function parseEntryDate(value) {
+  const normalized = normalizeEntryDate(value);
+  if (!normalized) return null;
+  const parsed = new Date(normalized);
+  if (Number.isNaN(parsed.valueOf())) {
+    return null;
+  }
+  return parsed;
+}
+
+function addMonthsSafe(date, months) {
+  const result = new Date(date);
+  const targetDay = result.getDate();
+  result.setMonth(result.getMonth() + months);
+  if (result.getDate() !== targetDay) {
+    result.setDate(0);
+  }
+  return result;
+}
+
+function computeNextDueDate(entryDateStr, cycleMonths) {
+  if (!entryDateStr) {
+    return null;
+  }
+  const entryDate = parseEntryDate(entryDateStr);
+  if (!entryDate) {
+    return null;
+  }
+  let dueDate = new Date(entryDate);
+  dueDate.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const cycle = normalizeCycleMonths(cycleMonths);
+  while (dueDate < today) {
+    dueDate = addMonthsSafe(dueDate, cycle);
+  }
+  return dueDate;
+}
+
 function createValidationError(message) {
   const error = new Error(message);
   error.statusCode = 400;
   return error;
-}
-
-async function sendTemplateEmail(templateParams) {
-  const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      service_id: EMAILJS_SERVICE_ID,
-      template_id: EMAILJS_REMINDER_TEMPLATE_ID,
-      user_id: EMAILJS_PUBLIC_KEY,
-      template_params: templateParams,
-    }),
-  });
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`EmailJS error ${response.status}: ${text}`);
-  }
 }
 
 async function fetchTenantsAndProperties() {
@@ -352,17 +527,24 @@ async function fetchTenantsAndProperties() {
 
 async function emitMonthlyReminder(lastDayOfMonth) {
   const { tenants, propertyDictionary } = await fetchTenantsAndProperties();
-  const dueDateText = lastDayOfMonth.toLocaleDateString('fr-FR');
   const dashboardLink = APP_URL;
   if (!tenants.length) {
     return;
   }
+  const targetMonth = lastDayOfMonth.getMonth();
+  const targetYear = lastDayOfMonth.getFullYear();
   await Promise.all(
     tenants
       .filter((tenant) => tenant.email)
       .map(async (tenant) => {
         const property = tenant.propertyId ? propertyDictionary[tenant.propertyId] : null;
-        const amountValue = (property?.rent || 0) * (tenant.paymentMonths || 1);
+        const cycleMonths = normalizeCycleMonths(tenant.paymentMonths || 1);
+        const computedDueDate = computeNextDueDate(tenant.entryDate, cycleMonths);
+        if (!computedDueDate || computedDueDate.getMonth() !== targetMonth || computedDueDate.getFullYear() !== targetYear) {
+          return;
+        }
+        const dueDateText = computedDueDate.toLocaleDateString('fr-FR');
+        const amountValue = (property?.rent || 0) * cycleMonths;
         const messageBody =
           `Ceci est un rappel automatique : votre prochain loyer doit être réglé avant le ${dueDateText}.\n\n` +
           `Merci d'anticiper le paiement afin d'éviter toute pénalité.`;
@@ -695,14 +877,15 @@ app.get('/api/reminders/upcoming', async (req, res, next) => {
     const { tenants, propertyDictionary } = await fetchTenantsAndProperties();
     const filteredTenants = ownerIdParam ? tenants.filter((tenant) => tenant.ownerId === ownerIdParam) : tenants;
     const today = new Date();
-    const dueDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-    const reminderDate = new Date(dueDate);
-    reminderDate.setDate(dueDate.getDate() - 7);
+    today.setHours(0, 0, 0, 0);
+    const defaultDueDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
     const reminders = filteredTenants
       .filter((tenant) => tenant.email)
       .map((tenant) => {
         const property = tenant.propertyId ? propertyDictionary[tenant.propertyId] : null;
-        const amountValue = (property?.rent || 0) * (tenant.paymentMonths || 1);
+        const cycleMonths = normalizeCycleMonths(tenant.paymentMonths || 1);
+        const computedDueDate = computeNextDueDate(tenant.entryDate, cycleMonths) || new Date(defaultDueDate);
+        const amountValue = (property?.rent || 0) * cycleMonths;
         return {
           tenantId: tenant.id,
           tenantName: tenant.name,
@@ -710,15 +893,178 @@ app.get('/api/reminders/upcoming', async (req, res, next) => {
           propertyName: property?.name || 'Logement',
           amount: amountValue,
           amountFormatted: currencyFormatter.format(amountValue),
-          paymentMonths: tenant.paymentMonths || 1,
+          paymentMonths: cycleMonths,
+          dueDate: computedDueDate.toISOString(),
         };
       });
+    const orderedReminders = reminders
+      .slice()
+      .sort((a, b) => {
+        const dateA = a.dueDate ? new Date(a.dueDate).getTime() : 0;
+        const dateB = b.dueDate ? new Date(b.dueDate).getTime() : 0;
+        return dateA - dateB;
+      });
+    const nextDueDateIso = orderedReminders[0]?.dueDate || defaultDueDate.toISOString();
+    const summaryDueDate = nextDueDateIso ? new Date(nextDueDateIso) : defaultDueDate;
+    const reminderDate = new Date(summaryDueDate);
+    reminderDate.setDate(reminderDate.getDate() - 7);
     res.json({
       reminderDate: reminderDate.toISOString(),
-      dueDate: dueDate.toISOString(),
+      dueDate: summaryDueDate.toISOString(),
       totalRecipients: reminders.length,
       reminders,
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/reminders/send', async (req, res, next) => {
+  if (!REMINDER_ENABLED) {
+    return res
+      .status(503)
+      .json({ message: 'Le service de relance n est pas configure. Ajoutez les variables EMAILJS_* pour l activer.' });
+  }
+  try {
+    const { ownerId, tenantIds, dueDate, message } = req.body || {};
+    const normalizedOwnerId = toCleanString(ownerId) || DEFAULT_OWNER_ID;
+    const tenantFilters = Array.isArray(tenantIds)
+      ? tenantIds
+          .map((value) => toCleanString(value))
+          .filter((value) => Boolean(value))
+      : [];
+    let dueDateObj;
+    if (dueDate) {
+      const parsed = new Date(dueDate);
+      if (Number.isNaN(parsed.valueOf())) {
+        return res.status(400).json({ message: 'Date d echeance invalide.' });
+      }
+      dueDateObj = parsed;
+    } else {
+      const today = new Date();
+      dueDateObj = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    }
+    const { tenants, propertyDictionary } = await fetchTenantsAndProperties();
+    const eligibleTenants = tenants.filter((tenant) => tenant.ownerId === normalizedOwnerId && tenant.email);
+    const recipients = tenantFilters.length
+      ? eligibleTenants.filter((tenant) => tenantFilters.includes(tenant.id))
+      : eligibleTenants;
+    if (!recipients.length) {
+      return res.status(404).json({ message: 'Aucun locataire correspondant pour cette relance.' });
+    }
+    const dueDateText = dueDateObj.toLocaleDateString('fr-FR');
+    const defaultTemplate =
+      typeof message === 'string' && message.trim().length
+        ? message.trim()
+        : `Bonjour {{locataire}},\n\nCeci est un rappel concernant votre loyer de {{montant}} pour {{logement}}, ` +
+          `dû avant le {{date}}.\nMerci de procéder au paiement dès que possible.\n`;
+    const applyTemplate = (template, context) =>
+      template.replace(/\{\{\s*(locataire|montant|date|logement)\s*\}\}/gi, (_match, token) => {
+        const key = String(token || '').toLowerCase();
+        return context[key] ?? '';
+      });
+    const results = [];
+    let sentCount = 0;
+    for (const tenant of recipients) {
+      const property = tenant.propertyId ? propertyDictionary[tenant.propertyId] : null;
+      const amountValue = (property?.rent || 0) * (tenant.paymentMonths || 1);
+      const amountFormatted = currencyFormatter.format(amountValue);
+      const context = {
+        locataire: tenant.name,
+        montant: amountFormatted,
+        date: dueDateText,
+        logement: property?.name || 'votre logement',
+      };
+      const messageBody = applyTemplate(defaultTemplate, context);
+      try {
+        await sendTemplateEmail({
+          to_email: tenant.email,
+          to_name: tenant.name,
+          email_subject: `Rappel de paiement - échéance du ${dueDateText}`,
+          message_body: messageBody,
+          property_name: context.logement,
+          amount_due: amountFormatted,
+          due_date: dueDateText,
+          dashboard_link: APP_URL,
+          logo_url: EMAIL_LOGO_URL,
+          tenant_name: tenant.name,
+          tenant_email: tenant.email,
+        });
+        sentCount += 1;
+        results.push({
+          tenantId: tenant.id,
+          tenantEmail: tenant.email,
+          status: 'sent',
+        });
+      } catch (error) {
+        console.error(`[Reminders] Impossible d envoyer la relance pour ${tenant.id}:`, error);
+        results.push({
+          tenantId: tenant.id,
+          tenantEmail: tenant.email,
+          status: 'failed',
+          message: error instanceof Error ? error.message : 'Erreur inconnue',
+        });
+      }
+    }
+    const logEntry = {
+      ownerId: normalizedOwnerId,
+      total: results.length,
+      sent: sentCount,
+      failed: results.length - sentCount,
+      dueDate: dueDateObj.toISOString(),
+      templatePreview: defaultTemplate.slice(0, 280),
+      createdAt: new Date().toISOString(),
+      results: results.slice(0, 25),
+    };
+    try {
+      const snapshot = await firebaseRequest('remindersLogs', { method: 'POST', body: logEntry });
+      const id = typeof snapshot?.name === 'string' ? snapshot.name : crypto.randomUUID();
+      logEntry.id = id;
+    } catch (logError) {
+      console.warn('[Reminders] Impossible d enregistrer l historique:', logError);
+    }
+    res.json({
+      total: logEntry.total,
+      sent: logEntry.sent,
+      failed: logEntry.failed,
+      dueDate: logEntry.dueDate,
+      results,
+      logId: logEntry.id || null,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/api/reminders/history', async (req, res, next) => {
+  try {
+    const ownerIdParam = toCleanString(
+      Array.isArray(req.query.ownerId) ? req.query.ownerId[0] : req.query.ownerId || null,
+      { lowercase: false },
+    );
+    const limitParam = Array.isArray(req.query.limit) ? req.query.limit[0] : req.query.limit;
+    const limit = Math.min(Math.max(Number(limitParam) || 20, 1), 50);
+    const snapshot = await firebaseRequest('remindersLogs');
+    if (!snapshot || typeof snapshot !== 'object') {
+      return res.json([]);
+    }
+    const entries = Object.entries(snapshot).map(([id, value]) => ({
+      id,
+      ownerId: value?.ownerId || DEFAULT_OWNER_ID,
+      total: Number(value?.total) || 0,
+      sent: Number(value?.sent) || 0,
+      failed: Number(value?.failed) || 0,
+      dueDate: value?.dueDate || null,
+      templatePreview: value?.templatePreview || null,
+      createdAt: value?.createdAt || null,
+    }));
+    const filtered = ownerIdParam ? entries.filter((entry) => entry.ownerId === ownerIdParam) : entries;
+    filtered.sort((a, b) => {
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return dateB - dateA;
+    });
+    res.json(filtered.slice(0, limit));
   } catch (error) {
     next(error);
   }
@@ -808,6 +1154,66 @@ app.delete('/api/tenants/:id', async (req, res, next) => {
   }
 });
 
+app.get('/api/messages', async (req, res, next) => {
+  try {
+    const ownerIdParam = toCleanString(
+      Array.isArray(req.query.ownerId) ? req.query.ownerId[0] : req.query.ownerId || null,
+    );
+    const tenantIdParam = toCleanString(
+      Array.isArray(req.query.tenantId) ? req.query.tenantId[0] : req.query.tenantId || null,
+    );
+    const limitParam = Array.isArray(req.query.limit) ? req.query.limit[0] : req.query.limit;
+    const limit = Math.min(Math.max(Number(limitParam) || 50, 1), 100);
+    const snapshot = await firebaseRequest('messages');
+    if (!snapshot || typeof snapshot !== 'object') {
+      return res.json([]);
+    }
+    let messages = Object.entries(snapshot).map(([id, value]) => ({
+      id,
+      ...value,
+    }));
+    if (ownerIdParam) {
+      messages = messages.filter((msg) => msg.ownerId === ownerIdParam);
+    }
+    if (tenantIdParam) {
+      messages = messages.filter((msg) => msg.tenantId === tenantIdParam);
+    }
+    messages.sort((a, b) => {
+      const dateA = a.sentAt ? new Date(a.sentAt).getTime() : 0;
+      const dateB = b.sentAt ? new Date(b.sentAt).getTime() : 0;
+      return dateB - dateA;
+    });
+    res.json(messages.slice(0, limit));
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/messages', async (req, res, next) => {
+  try {
+    const { tenantId, tenantName, channel, subject, body, ownerId } = req.body || {};
+    if (!tenantId || !tenantName || !subject || !body) {
+      return res.status(400).json({ message: 'tenantId, tenantName, subject et body sont requis.' });
+    }
+    const sanitizedOwnerId = toCleanString(ownerId) || DEFAULT_OWNER_ID;
+    const sanitizedChannel = toCleanString(channel) || 'email';
+    const messageData = {
+      tenantId: toCleanString(tenantId),
+      tenantName: toCleanString(tenantName),
+      channel: sanitizedChannel,
+      subject: toCleanString(subject),
+      body: toCleanString(body),
+      ownerId: sanitizedOwnerId,
+      sentAt: new Date().toISOString(),
+    };
+    const snapshot = await firebaseRequest('messages', { method: 'POST', body: messageData });
+    const id = typeof snapshot?.name === 'string' ? snapshot.name : crypto.randomUUID();
+    res.status(201).json({ ...messageData, id });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.use((err, _req, res, _next) => {
   console.error(err);
   if (err && err.statusCode) {
@@ -816,14 +1222,22 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ message: 'Erreur serveur, veuillez reessayer plus tard.' });
 });
 
-ensureAdminUser()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`API Auth demarree sur http://localhost:${PORT}`);
+if (process.env.NODE_ENV !== 'test') {
+  ensureAdminUser()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`API Auth demarree sur http://localhost:${PORT}`);
+      });
+      scheduleMonthlyReminder();
+    })
+    .catch((error) => {
+      console.error('Impossible de demarrer le serveur:', error);
+      process.exit(1);
     });
-    scheduleMonthlyReminder();
-  })
-  .catch((error) => {
-    console.error('Impossible de demarrer le serveur:', error);
-    process.exit(1);
-  });
+}
+
+module.exports = {
+  app,
+  ensureAdminUser,
+  scheduleMonthlyReminder,
+};

@@ -34,6 +34,19 @@ export type Tenant = {
 export type TenantInput = Omit<Tenant, "id">;
 export type PropertyInput = Omit<Property, "id">;
 
+export type Message = {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  channel: string;
+  subject: string;
+  body: string;
+  ownerId: string;
+  sentAt: string;
+};
+
+export type MessageInput = Omit<Message, "id" | "sentAt">;
+
 export type Admin = {
   id: string;
   name: string;
@@ -97,6 +110,7 @@ const ensureApiBase = () => {
 
 const propertyEndpoint = (id?: string) => `${ensureApiBase()}/api/properties${id ? `/${id}` : ""}`;
 const tenantEndpoint = (id?: string) => `${ensureApiBase()}/api/tenants${id ? `/${id}` : ""}`;
+const messageEndpoint = () => `${ensureApiBase()}/api/messages`;
 
 const sanitizeTenantInput = (input: TenantInput) => {
   if (!input.ownerId) {
@@ -168,6 +182,7 @@ const sanitizePropertyPatch = (data: Partial<Property>) => {
 type DashboardState = {
   properties: Property[];
   tenants: Tenant[];
+  messages: Message[];
   admin: Admin;
   propertiesLoaded: boolean;
   loadingProperties: boolean;
@@ -175,19 +190,25 @@ type DashboardState = {
   tenantsLoaded: boolean;
   loadingTenants: boolean;
   tenantError: string | null;
+  messagesLoaded: boolean;
+  loadingMessages: boolean;
+  messageError: string | null;
   loadProperties: (force?: boolean) => Promise<void>;
   loadTenants: (force?: boolean) => Promise<void>;
+  loadMessages: (force?: boolean, ownerId?: string) => Promise<void>;
   addProperty: (input: PropertyInput) => Promise<void>;
   updateProperty: (id: string, data: Partial<Property>) => Promise<void>;
   deleteProperty: (id: string) => Promise<void>;
   addTenant: (input: TenantInput) => Promise<void>;
   updateTenant: (id: string, data: Partial<Tenant>) => Promise<void>;
   deleteTenant: (id: string) => Promise<void>;
+  addMessage: (input: MessageInput) => Promise<void>;
 };
 
 export const useGestionStore = create<DashboardState>((set, get) => ({
   properties: initialProperties,
   tenants: [],
+  messages: [],
   admin: adminAccount,
   propertiesLoaded: false,
   loadingProperties: false,
@@ -195,6 +216,9 @@ export const useGestionStore = create<DashboardState>((set, get) => ({
   tenantsLoaded: false,
   loadingTenants: false,
   tenantError: null,
+  messagesLoaded: false,
+  loadingMessages: false,
+  messageError: null,
   loadProperties: async (force = false) => {
     if ((get().propertiesLoaded && !force) || get().loadingProperties) {
       return;
@@ -323,5 +347,44 @@ export const useGestionStore = create<DashboardState>((set, get) => ({
     set((state) => ({
       tenants: state.tenants.filter((tenant) => tenant.id !== id),
     }));
+  },
+  loadMessages: async (force = false, ownerId?: string) => {
+    if ((get().messagesLoaded && !force) || get().loadingMessages) {
+      return;
+    }
+    try {
+      set({ loadingMessages: true, messageError: null });
+      const url = ownerId
+        ? `${messageEndpoint()}?ownerId=${encodeURIComponent(ownerId)}&limit=100`
+        : `${messageEndpoint()}?limit=100`;
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error("Impossible de recuperer les messages.");
+      }
+      const messages = ((await response.json()) ?? []) as Message[];
+      set({ messages, loadingMessages: false, messagesLoaded: true });
+    } catch (error) {
+      set({
+        messageError: error instanceof Error ? error.message : "Erreur inattendue lors du chargement des messages.",
+        loadingMessages: false,
+        messagesLoaded: true,
+      });
+      throw error;
+    }
+  },
+  addMessage: async (input) => {
+    if (!input.ownerId) {
+      throw new Error("ownerId requis pour creer un message.");
+    }
+    const response = await fetch(messageEndpoint(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    if (!response.ok) {
+      throw new Error("Impossible d enregistrer le message.");
+    }
+    const newMessage = (await response.json()) as Message;
+    set((state) => ({ messages: [newMessage, ...state.messages] }));
   },
 }));

@@ -13,7 +13,6 @@ import {
   LuMail,
   LuSearch,
   LuUsers,
-  LuWallet,
   LuZap,
 } from "react-icons/lu";
 import { toast } from "react-toastify";
@@ -24,9 +23,8 @@ const navItems = [
   { label: "Vue generale", href: "/dashbord", icon: LuLayoutDashboard },
   { label: "Actions rapides", href: "/dashbord/actions", icon: LuZap },
   { label: "Paiements", href: "/dashbord/paiements", icon: LuCreditCard },
-  { label: "Loyers auto", href: "/dashbord/loyers", icon: LuWallet },
+  { label: "Messages de rappel", href: "/dashbord/loyers", icon: LuMail },
   { label: "Locations", href: "/dashbord/locations", icon: LuKey },
-  { label: "Messages", href: "/dashbord/messages", icon: LuMail },
   { label: "Locataires", href: "/dashbord/locataires", icon: LuUsers },
   { label: "Proprietes", href: "/dashbord/proprietes", icon: LuHouse },
 ];

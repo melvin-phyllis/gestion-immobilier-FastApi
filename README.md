@@ -82,9 +82,12 @@ EMAILJS_PUBLIC_KEY=public_xxx
 EMAILJS_PRIVATE_KEY=1embfdZFYdebHO53TTPcv  # clé REST / access token
 APP_URL=http://localhost:3000
 EMAIL_LOGO_URL=http://localhost:3000/logo.png
+# (optionnel) Forcer ou désactiver manuellement le cron de rappels
+REMINDER_ENABLED=true
 ```
 
 > ⚠️ Sans `EMAILJS_PRIVATE_KEY`, EmailJS refuse les appels backend (“API calls are disabled for non-browser applications”).
+> `REMINDER_ENABLED` est facultatif : laissez-le vide pour un auto-déclenchement basé sur la présence des clés EmailJS.
 
 ### Frontend `.env.local`
 Dans `frontend/.env.local` :

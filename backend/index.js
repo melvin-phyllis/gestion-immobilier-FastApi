@@ -39,8 +39,11 @@ const EMAILJS_SERVICE_ID = process.env.EMAILJS_SERVICE_ID || '';
 const EMAILJS_REMINDER_TEMPLATE_ID = process.env.EMAILJS_REMINDER_TEMPLATE_ID || '';
 const EMAILJS_PUBLIC_KEY = process.env.EMAILJS_PUBLIC_KEY || '';
 const EMAILJS_PRIVATE_KEY = process.env.EMAILJS_PRIVATE_KEY || process.env.EMAILJS_ACCESS_TOKEN || '';
+const REMINDER_ENABLED_OVERRIDE = parseBooleanEnv(process.env.REMINDER_ENABLED);
 const REMINDER_ENABLED =
-  EMAILJS_SERVICE_ID && EMAILJS_REMINDER_TEMPLATE_ID && EMAILJS_PUBLIC_KEY && EMAILJS_PRIVATE_KEY;
+  REMINDER_ENABLED_OVERRIDE !== null
+    ? REMINDER_ENABLED_OVERRIDE
+    : Boolean(EMAILJS_SERVICE_ID && EMAILJS_REMINDER_TEMPLATE_ID && EMAILJS_PUBLIC_KEY && EMAILJS_PRIVATE_KEY);
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
 const currencyFormatter = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 
@@ -56,6 +59,20 @@ const ADMIN_DEFAULT = {
   role: 'admin',
   phone: '+33 6 88 77 11 22',
 };
+
+function parseBooleanEnv(value) {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  const normalized = String(value).trim().toLowerCase();
+  if (['1', 'true', 'yes', 'on'].includes(normalized)) {
+    return true;
+  }
+  if (['0', 'false', 'no', 'off'].includes(normalized)) {
+    return false;
+  }
+  return null;
+}
 
 function isValidEmail(value) {
   return Boolean(value && EMAIL_REGEX.test(value));
@@ -496,11 +513,11 @@ function computeNextDueDate(entryDateStr, cycleMonths) {
   if (!entryDate) {
     return null;
   }
-  let dueDate = new Date(entryDate);
+  const cycle = normalizeCycleMonths(cycleMonths);
+  let dueDate = addMonthsSafe(entryDate, cycle);
   dueDate.setHours(0, 0, 0, 0);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const cycle = normalizeCycleMonths(cycleMonths);
   while (dueDate < today) {
     dueDate = addMonthsSafe(dueDate, cycle);
   }

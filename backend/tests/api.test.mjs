@@ -18,6 +18,7 @@ const setupEnv = () => {
   process.env.EMAILJS_SERVICE_ID = 'service_test';
   process.env.EMAILJS_REMINDER_TEMPLATE_ID = 'template_test';
   process.env.EMAILJS_PUBLIC_KEY = 'public_test';
+  process.env.EMAILJS_PRIVATE_KEY = 'private_test';
   process.env.APP_URL = 'http://localhost:3000';
   process.env.EMAIL_LOGO_URL = 'http://localhost:3000/logo.png';
 };
@@ -289,7 +290,7 @@ describe('Reminders API', () => {
       amountFormatted: expect.stringContaining('€'),
       paymentMonths: 2,
     });
-    expect(response.body.reminders[0].dueDate).toMatch(/^2099-01-01/);
+    expect(response.body.reminders[0].dueDate).toMatch(/^2099-03-01/);
   });
 
   it('permet d envoyer une relance manuelle', async () => {

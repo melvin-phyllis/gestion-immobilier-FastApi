@@ -23,7 +23,7 @@ const navItems = [
   { label: "Vue generale", href: "/dashbord", icon: LuLayoutDashboard },
   { label: "Actions rapides", href: "/dashbord/actions", icon: LuZap },
   { label: "Paiements", href: "/dashbord/paiements", icon: LuCreditCard },
-  { label: "Messages de rappel", href: "/dashbord/loyers", icon: LuMail },
+  { label: "Messages", href: "/dashbord/loyers", icon: LuMail },
   { label: "Locations", href: "/dashbord/locations", icon: LuKey },
   { label: "Locataires", href: "/dashbord/locataires", icon: LuUsers },
   { label: "Proprietes", href: "/dashbord/proprietes", icon: LuHouse },

@@ -19,6 +19,7 @@
     "fs-extra": "^11.3.2",
     "jsonwebtoken": "^9.0.2",
     "node-cron": "^3.0.3",
+    "nodemailer": "^7.0.10",
     "stripe": "^19.3.0"
   },
   "devDependencies": {

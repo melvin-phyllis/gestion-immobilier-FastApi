@@ -8,6 +8,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const cron = require('node-cron');
+const nodemailer = require('nodemailer');
 const Stripe = require('stripe');
 require('dotenv').config();
 
@@ -35,15 +36,39 @@ const CLIENT_ORIGINS = process.env.CLIENT_ORIGIN
 const DEFAULT_OWNER_ID = process.env.DEFAULT_OWNER_ID || 'admin-1';
 const APP_URL = process.env.APP_URL || 'http://localhost:3000';
 const EMAIL_LOGO_URL = process.env.EMAIL_LOGO_URL || `${APP_URL.replace(/\/$/, '')}/logo.png`;
-const EMAILJS_SERVICE_ID = process.env.EMAILJS_SERVICE_ID || '';
-const EMAILJS_REMINDER_TEMPLATE_ID = process.env.EMAILJS_REMINDER_TEMPLATE_ID || '';
-const EMAILJS_PUBLIC_KEY = process.env.EMAILJS_PUBLIC_KEY || '';
-const EMAILJS_PRIVATE_KEY = process.env.EMAILJS_PRIVATE_KEY || process.env.EMAILJS_ACCESS_TOKEN || '';
+const SMTP_HOST = process.env.SMTP_HOST || '';
+const SMTP_PORT = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 587;
+const SMTP_SECURE = parseBooleanEnv(process.env.SMTP_SECURE);
+const SMTP_USER = process.env.SMTP_USER || '';
+const SMTP_PASSWORD = process.env.SMTP_PASSWORD || '';
+const MAIL_FROM_NAME = process.env.MAIL_FROM_NAME || 'ImmoSphere 360';
+const MAIL_FROM_ADDRESS =
+  process.env.MAIL_FROM_EMAIL || process.env.SMTP_FROM || SMTP_USER || 'no-reply@immosphere.local';
+const MAIL_FROM = process.env.MAIL_FROM || `${MAIL_FROM_NAME} <${MAIL_FROM_ADDRESS}>`;
+const MAIL_REPLY_TO = process.env.MAIL_REPLY_TO || null;
 const REMINDER_ENABLED_OVERRIDE = parseBooleanEnv(process.env.REMINDER_ENABLED);
+const createMailTransport = () => {
+  if (process.env.NODE_ENV === 'test' && globalThis.__TEST_MAIL_TRANSPORT__) {
+    return globalThis.__TEST_MAIL_TRANSPORT__;
+  }
+  if (!SMTP_HOST) {
+    return null;
+  }
+  const secure = SMTP_SECURE !== null ? SMTP_SECURE : SMTP_PORT === 465;
+  const transportOptions = {
+    host: SMTP_HOST,
+    port: SMTP_PORT || 587,
+    secure,
+  };
+  if (SMTP_USER && SMTP_PASSWORD) {
+    transportOptions.auth = { user: SMTP_USER, pass: SMTP_PASSWORD };
+  }
+  return nodemailer.createTransport(transportOptions);
+};
+const mailTransport = createMailTransport();
+const MAILER_CONFIGURED = Boolean(mailTransport);
 const REMINDER_ENABLED =
-  REMINDER_ENABLED_OVERRIDE !== null
-    ? REMINDER_ENABLED_OVERRIDE
-    : Boolean(EMAILJS_SERVICE_ID && EMAILJS_REMINDER_TEMPLATE_ID && EMAILJS_PUBLIC_KEY && EMAILJS_PRIVATE_KEY);
+  REMINDER_ENABLED_OVERRIDE !== null ? REMINDER_ENABLED_OVERRIDE : MAILER_CONFIGURED;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
 const currencyFormatter = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 
@@ -78,35 +103,49 @@ function isValidEmail(value) {
   return Boolean(value && EMAIL_REGEX.test(value));
 }
 
-async function sendTemplateEmail(templateParams, { templateId = EMAILJS_REMINDER_TEMPLATE_ID } = {}) {
-  if (!EMAILJS_SERVICE_ID || !templateId || !EMAILJS_PUBLIC_KEY) {
-    throw new Error('Configuration EmailJS manquante.');
+function ensureMailerConfigured() {
+  if (!mailTransport) {
+    throw new Error('Serveur SMTP non configure.');
   }
-  const headers = { 'Content-Type': 'application/json' };
-  if (EMAILJS_PRIVATE_KEY) {
-    headers.Authorization = `Bearer ${EMAILJS_PRIVATE_KEY}`;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatHtmlFromText(text) {
+  if (!text) {
+    return '';
   }
-  if (APP_URL) {
-    headers.Origin = APP_URL;
+  const escaped = escapeHtml(text);
+  return escaped.replace(/\r?\n/g, '<br>');
+}
+
+async function sendMail({ to, subject, text, html, replyTo }) {
+  ensureMailerConfigured();
+  if (!to || !subject || (!text && !html)) {
+    throw new Error('Parametres email incomplets.');
   }
   const payload = {
-    service_id: EMAILJS_SERVICE_ID,
-    template_id: templateId,
-    user_id: EMAILJS_PUBLIC_KEY,
-    template_params: templateParams,
+    from: MAIL_FROM,
+    to,
+    subject,
+    text: text || undefined,
+    html: html || formatHtmlFromText(text),
+    replyTo: replyTo || MAIL_REPLY_TO || undefined,
   };
-  if (EMAILJS_PRIVATE_KEY) {
-    payload.accessToken = EMAILJS_PRIVATE_KEY;
+  const info = await mailTransport.sendMail(payload);
+  try {
+    console.log('[Mail] Envoye', subject, Array.isArray(to) ? to.join(', ') : to, info.messageId || '');
+  } catch {
+    /* ignore log errors */
   }
-  const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(payload),
-  });
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`EmailJS error ${response.status}: ${text}`);
-  }
+  return info;
 }
 
 const app = express();
@@ -151,29 +190,20 @@ app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), asy
         const dueDate = metadata.dueDate ? new Date(metadata.dueDate).toLocaleDateString('fr-FR') : new Date().toLocaleDateString('fr-FR');
         const paymentMonths = metadata.paymentMonths ? Number(metadata.paymentMonths) : 1;
         if (tenantEmail && isValidEmail(tenantEmail)) {
+          const subject = `Facture - Paiement reçu pour ${propertyName}`;
+          const messageBody =
+            `Bonjour ${tenantName},\n\n` +
+            `Nous vous confirmons la réception de votre paiement de ${currencyFormatter.format(amount)} pour ${propertyName}.\n\n` +
+            `Détails du paiement :\n` +
+            `- Montant : ${currencyFormatter.format(amount)}\n` +
+            `- Période : ${paymentMonths} mois\n` +
+            `- Date d'échéance : ${dueDate}\n` +
+            `- Date de paiement : ${new Date().toLocaleDateString('fr-FR')}\n\n` +
+            `${receiptUrl ? `Votre reçu est disponible ici : ${receiptUrl}\n\n` : ''}` +
+            `Merci pour votre paiement.\n\n` +
+            `${APP_URL ? `Accéder au tableau de bord : ${APP_URL}\n` : ''}`;
           try {
-            await sendTemplateEmail({
-              to_email: tenantEmail,
-              to_name: tenantName,
-              email_subject: `Facture - Paiement reçu pour ${propertyName}`,
-              message_body:
-                `Bonjour ${tenantName},\n\n` +
-                `Nous vous confirmons la réception de votre paiement de ${currencyFormatter.format(amount)} pour ${propertyName}.\n\n` +
-                `Détails du paiement :\n` +
-                `- Montant : ${currencyFormatter.format(amount)}\n` +
-                `- Période : ${paymentMonths} mois\n` +
-                `- Date d'échéance : ${dueDate}\n` +
-                `- Date de paiement : ${new Date().toLocaleDateString('fr-FR')}\n\n` +
-                `${receiptUrl ? `Votre reçu est disponible ici : ${receiptUrl}\n\n` : ''}` +
-                `Merci pour votre paiement.`,
-              property_name: propertyName,
-              amount_due: currencyFormatter.format(amount),
-              due_date: dueDate,
-              dashboard_link: APP_URL,
-              logo_url: EMAIL_LOGO_URL,
-              tenant_name: tenantName,
-              tenant_email: tenantEmail,
-            });
+            await sendMail({ to: tenantEmail, subject, text: messageBody });
             console.log(`[Webhook] Facture envoyée à ${tenantEmail} pour le paiement ${session.id}`);
           } catch (emailError) {
             console.error('[Webhook] Erreur lors de l\'envoi de la facture:', emailError);
@@ -485,6 +515,28 @@ function normalizeCycleMonths(value) {
   return Math.min(Math.max(Math.round(months), 1), 12);
 }
 
+function renderMessageTemplate(template, tenant, property) {
+  if (!template || typeof template !== 'string') {
+    return '';
+  }
+  const firstName = tenant?.name ? tenant.name.split(' ')[0] : '';
+  const replacements = {
+    nom: tenant?.name || '',
+    name: tenant?.name || '',
+    prenom: firstName || tenant?.name || '',
+    first: firstName || tenant?.name || '',
+    email: tenant?.email || '',
+    logement: property?.name || '',
+    property: property?.name || '',
+    adresse: property?.address || '',
+    address: property?.address || '',
+  };
+  return template.replace(/\{\{\s*(nom|name|prenom|first|email|logement|property|adresse|address)\s*\}\}/gi, (_match, token) => {
+    const key = token.toLowerCase();
+    return replacements[key] ?? '';
+  });
+}
+
 function parseEntryDate(value) {
   const normalized = normalizeEntryDate(value);
   if (!normalized) return null;
@@ -565,18 +617,10 @@ async function emitMonthlyReminder(lastDayOfMonth) {
         const messageBody =
           `Ceci est un rappel automatique : votre prochain loyer doit être réglé avant le ${dueDateText}.\n\n` +
           `Merci d'anticiper le paiement afin d'éviter toute pénalité.`;
-        await sendTemplateEmail({
-          to_email: tenant.email,
-          to_name: tenant.name,
-          email_subject: `Rappel de paiement - échéance du ${dueDateText}`,
-          message_body: messageBody,
-          property_name: property?.name || 'votre logement',
-          amount_due: currencyFormatter.format(amountValue),
-          due_date: dueDateText,
-          dashboard_link: dashboardLink,
-          logo_url: EMAIL_LOGO_URL,
-          tenant_name: tenant.name,
-          tenant_email: tenant.email,
+        await sendMail({
+          to: tenant.email,
+          subject: `Rappel de paiement - échéance du ${dueDateText}`,
+          text: `${messageBody}\n\nMontant dû : ${currencyFormatter.format(amountValue)}\n${dashboardLink ? `Tableau de bord : ${dashboardLink}\n` : ''}`,
         });
       }),
   );
@@ -584,7 +628,7 @@ async function emitMonthlyReminder(lastDayOfMonth) {
 
 function scheduleMonthlyReminder() {
   if (!REMINDER_ENABLED) {
-    console.warn('[Reminders] Scheduler désactivé : config EmailJS manquante.');
+    console.warn('[Reminders] Scheduler désactivé : configuration SMTP manquante.');
     return;
   }
   let lastReminderKey = null;
@@ -938,9 +982,7 @@ app.get('/api/reminders/upcoming', async (req, res, next) => {
 
 app.post('/api/reminders/send', async (req, res, next) => {
   if (!REMINDER_ENABLED) {
-    return res
-      .status(503)
-      .json({ message: 'Le service de relance n est pas configure. Ajoutez les variables EMAILJS_* pour l activer.' });
+    return res.status(503).json({ message: 'Le service de relance est désactivé (configuration SMTP manquante).' });
   }
   try {
     const { ownerId, tenantIds, dueDate, message } = req.body || {};
@@ -994,18 +1036,10 @@ app.post('/api/reminders/send', async (req, res, next) => {
       };
       const messageBody = applyTemplate(defaultTemplate, context);
       try {
-        await sendTemplateEmail({
-          to_email: tenant.email,
-          to_name: tenant.name,
-          email_subject: `Rappel de paiement - échéance du ${dueDateText}`,
-          message_body: messageBody,
-          property_name: context.logement,
-          amount_due: amountFormatted,
-          due_date: dueDateText,
-          dashboard_link: APP_URL,
-          logo_url: EMAIL_LOGO_URL,
-          tenant_name: tenant.name,
-          tenant_email: tenant.email,
+        await sendMail({
+          to: tenant.email,
+          subject: `Rappel de paiement - échéance du ${dueDateText}`,
+          text: `${messageBody}\n\nMontant dû : ${amountFormatted}\n${APP_URL ? `Tableau de bord : ${APP_URL}\n` : ''}`,
         });
         sentCount += 1;
         results.push({
@@ -1201,6 +1235,96 @@ app.get('/api/messages', async (req, res, next) => {
       return dateB - dateA;
     });
     res.json(messages.slice(0, limit));
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/messages/send', async (req, res, next) => {
+  if (!MAILER_CONFIGURED) {
+    return res.status(503).json({ message: 'Aucun serveur SMTP n est configure pour envoyer des messages.' });
+  }
+  try {
+    const { ownerId, tenantIds, subject, body } = req.body || {};
+    const sanitizedSubject = typeof subject === 'string' ? subject.trim() : '';
+    const sanitizedBody = typeof body === 'string' ? body.trim() : '';
+    if (!sanitizedSubject || !sanitizedBody) {
+      return res.status(400).json({ message: 'Sujet et message requis pour envoyer un email.' });
+    }
+    const ids = Array.isArray(tenantIds)
+      ? tenantIds
+          .map((value) => toCleanString(value))
+          .filter((value) => Boolean(value))
+      : [];
+    if (!ids.length) {
+      return res.status(400).json({ message: 'Veuillez selectionner au moins un locataire.' });
+    }
+    const tenantIdSet = new Set(ids);
+    const normalizedOwnerId = toCleanString(ownerId) || DEFAULT_OWNER_ID;
+    const { tenants, propertyDictionary } = await fetchTenantsAndProperties();
+    const recipients = tenants.filter(
+      (tenant) => tenantIdSet.has(tenant.id) && tenant.ownerId === normalizedOwnerId && tenant.email,
+    );
+    if (!recipients.length) {
+      return res.status(404).json({ message: 'Aucun locataire correspondant pour cet envoi.' });
+    }
+    const results = [];
+    let sentCount = 0;
+    for (const tenant of recipients) {
+      const tenantEmail = toCleanString(tenant.email);
+      if (!tenantEmail) {
+        results.push({
+          tenantId: tenant.id,
+          tenantEmail: tenant.email,
+          status: 'failed',
+          message: 'Adresse email manquante.',
+        });
+        continue;
+      }
+      const property = tenant.propertyId ? propertyDictionary[tenant.propertyId] : null;
+      const personalizedSubject = renderMessageTemplate(sanitizedSubject, tenant, property) || sanitizedSubject;
+      const personalizedBody = renderMessageTemplate(sanitizedBody, tenant, property) || sanitizedBody;
+      try {
+        const info = await sendMail({
+          to: tenantEmail,
+          subject: personalizedSubject,
+          text: personalizedBody,
+        });
+        sentCount += 1;
+        await firebaseRequest('messages', {
+          method: 'POST',
+          body: {
+            tenantId: tenant.id,
+            tenantName: tenant.name,
+            channel: 'email',
+            subject: personalizedSubject,
+            body: personalizedBody,
+            ownerId: normalizedOwnerId,
+            sentAt: new Date().toISOString(),
+          },
+        });
+        results.push({
+          tenantId: tenant.id,
+          tenantEmail: tenantEmail,
+          status: 'sent',
+          messageId: info?.messageId || null,
+        });
+      } catch (error) {
+        console.error('[Messages] Envoi impossible pour', tenant.id, error);
+        results.push({
+          tenantId: tenant.id,
+          tenantEmail: tenant.email,
+          status: 'failed',
+          message: error instanceof Error ? error.message : 'Erreur inconnue',
+        });
+      }
+    }
+    res.json({
+      total: results.length,
+      sent: sentCount,
+      failed: results.length - sentCount,
+      results,
+    });
   } catch (error) {
     next(error);
   }

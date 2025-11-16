@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
+import { authStorage, type AuthUser } from "../../../lib/auth-client";
 import {
   useGestionStore,
   type Property,
@@ -9,7 +10,6 @@ import {
   type Tenant,
   type TenantStatus,
 } from "../GestionStore";
-import { authStorage, type AuthUser } from "../../../lib/auth-client";
 
 const statusLabel: Record<PropertyStatus, string> = {
   occupied: "Occupe",
@@ -25,7 +25,7 @@ const statusColor: Record<PropertyStatus, string> = {
 
 const tenantStatusLabel: Record<TenantStatus, string> = {
   active: "Actif",
-  pending: "Onboarding",
+  pending: "installation",
   late: "Retard",
 };
 
@@ -220,9 +220,8 @@ export default function DashboardProprietes() {
                     <p className="text-sm text-slate-500">{property.address}</p>
                   </div>
                   <span
-                    className={`rounded-full px-3 py-1 text-[11px] font-semibold uppercase ${
-                      statusColor[property.status] || "bg-slate-200 text-slate-600"
-                    }`}
+                    className={`rounded-full px-3 py-1 text-[11px] font-semibold uppercase ${statusColor[property.status] || "bg-slate-200 text-slate-600"
+                      }`}
                   >
                     {statusLabel[property.status] || property.status}
                   </span>

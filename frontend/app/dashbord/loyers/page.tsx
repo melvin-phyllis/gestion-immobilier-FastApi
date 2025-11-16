@@ -4,8 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { LuLoader, LuMail, LuRefreshCw, LuSearch, LuSend } from "react-icons/lu";
 import { toast } from "react-toastify";
 import { authStorage } from "../../../lib/auth-client";
-import { sendCustomEmail } from "../../../lib/email";
-import { useGestionStore, type Property, type Tenant } from "../GestionStore";
+import { useGestionStore, type Property } from "../GestionStore";
 
 type MessageHistoryEntry = {
   id: string;
@@ -23,29 +22,41 @@ const DEFAULT_SUBJECT = "Message important";
 const DEFAULT_BODY =
   "Bonjour {{prenom}},\n\nLe plombier passera demain à 8h pour vérifier l'installation. Merci de confirmer votre disponibilité.\n";
 
+type MessageTemplate = {
+  id: string;
+  label: string;
+  subject: string;
+  body: string;
+};
+
+const MESSAGE_TEMPLATES: MessageTemplate[] = [
+  {
+    id: "maintenance",
+    label: "Intervention technique",
+    subject: "Intervention prévue sur {{logement}}",
+    body:
+      "Bonjour {{prenom}},\n\nUn technicien interviendra dans {{logement}} le {{date}} à 8h. Merci de confirmer votre présence ou de proposer un autre créneau.\n\nBonne journée,\nL'équipe gestion.",
+  },
+  {
+    id: "visite",
+    label: "Visite du bien",
+    subject: "Visite programmée",
+    body:
+      "Bonjour {{prenom}},\n\nUne visite de contrôle est programmée le {{date}} pour {{logement}}. Cela ne devrait pas dépasser 30 minutes.\n\nMerci de nous prévenir si ce créneau ne vous convient pas.",
+  },
+  {
+    id: "paiement",
+    label: "Relance paiement",
+    subject: "Point sur votre loyer",
+    body:
+      "Bonjour {{prenom}},\n\nNous avons constaté que le loyer de {{logement}} reste en attente. Merci de nous informer si le virement a déjà été initié ou si vous avez besoin d'un délai supplémentaire.\n\nCordialement.",
+  },
+];
+
 const formatDate = (value?: string | null) => {
   if (!value) return "Date inconnue";
   const date = new Date(value);
   return Number.isNaN(date.valueOf()) ? "Date inconnue" : date.toLocaleString("fr-FR");
-};
-
-const applyTemplate = (template: string, tenant: Tenant, property?: Property) => {
-  if (!template) return "";
-  const firstName = tenant.name?.split(" ")[0] || tenant.name;
-  const replacements: Record<string, string> = {
-    nom: tenant.name,
-    name: tenant.name,
-    prenom: firstName,
-    first: firstName,
-    email: tenant.email,
-    logement: property?.name || "",
-    property: property?.name || "",
-    adresse: property?.address || "",
-  };
-  return template.replace(/\{\{\s*(nom|name|prenom|first|email|logement|property|adresse)\s*\}\}/gi, (_match, token) => {
-    const key = token.toLowerCase();
-    return replacements[key] ?? "";
-  });
 };
 
 export default function DashboardMessages() {
@@ -55,6 +66,7 @@ export default function DashboardMessages() {
   const [messageBody, setMessageBody] = useState(DEFAULT_BODY);
   const [selectedTenantIds, setSelectedTenantIds] = useState<string[]>([]);
   const [initializedSelection, setInitializedSelection] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("custom");
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ total: number; sent: number; failed: number } | null>(null);
   const [history, setHistory] = useState<MessageHistoryEntry[]>([]);
@@ -230,56 +242,42 @@ export default function DashboardMessages() {
       return;
     }
     const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
-    setSending(true);
-    setSendResult(null);
-    let sent = 0;
-    for (const tenant of selectedTenants) {
-      if (!tenant.email) {
-        continue;
-      }
-      const property = tenant.propertyId ? propertyDictionary[tenant.propertyId] : undefined;
-      const personalizedSubject = applyTemplate(subject, tenant, property) || subject;
-      const personalizedBody = applyTemplate(messageBody, tenant, property) || messageBody;
-      try {
-        await sendCustomEmail({
-          toEmail: tenant.email,
-          toName: tenant.name,
-          subject: personalizedSubject,
-          body: personalizedBody,
-          propertyName: property?.name,
-          dashboardLink: process.env.NEXT_PUBLIC_APP_URL,
-          logoUrl: process.env.NEXT_PUBLIC_EMAIL_LOGO_URL,
-          tenantEmail: tenant.email,
-        });
-        if (apiBase) {
-          await fetch(`${apiBase}/api/messages`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              tenantId: tenant.id,
-              tenantName: tenant.name,
-              channel: "email",
-              subject: personalizedSubject,
-              body: personalizedBody,
-              ownerId,
-            }),
-          }).catch(() => null);
-        }
-        sent += 1;
-      } catch (error) {
-        console.error("[Messages] Envoi impossible pour", tenant.id, error);
-      }
+    if (!apiBase) {
+      toast.error("NEXT_PUBLIC_API_URL manquante pour contacter l'API.");
+      return;
     }
-    const result = { total: selectedCount, sent, failed: selectedCount - sent };
-    setSendResult(result);
-    if (result.failed) {
-      toast.warn(`Message partiel : ${result.sent}/${result.total} envoyés.`);
-    } else {
-      toast.success(`Message envoyé à ${result.sent} locataire${result.sent > 1 ? "s" : ""}.`);
+    try {
+      setSending(true);
+      setSendResult(null);
+      const response = await fetch(`${apiBase}/api/messages/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ownerId,
+          tenantIds: selectedTenantIds,
+          subject,
+          body: messageBody,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as { total: number; sent: number; failed: number; message?: string } | null;
+      if (!response.ok || !payload) {
+        throw new Error(payload?.message || "Impossible d'envoyer les messages.");
+      }
+      setSendResult({ total: payload.total, sent: payload.sent, failed: payload.failed });
+      if (payload.failed) {
+        toast.warn(`Message partiel : ${payload.sent}/${payload.total} envoyés.`);
+      } else {
+        toast.success(`Message envoyé à ${payload.sent} locataire${payload.sent > 1 ? "s" : ""}.`);
+      }
+      fetchHistory();
+    } catch (error) {
+      const friendly =
+        error instanceof Error ? error.message : "Impossible d'envoyer les messages. Vérifiez votre configuration EmailJS.";
+      toast.error(friendly);
+    } finally {
+      setSending(false);
     }
-    setSending(false);
-    fetchHistory();
-  }, [fetchHistory, messageBody, ownerId, propertyDictionary, selectedCount, selectedTenants, subject]);
+  }, [fetchHistory, messageBody, ownerId, selectedCount, selectedTenantIds, subject]);
 
   const isLoadingData = loadingTenants || loadingProperties;
   const previewNames = selectedTenants.slice(0, 3).map((tenant) => tenant.name);
@@ -327,13 +325,51 @@ export default function DashboardMessages() {
             <input
               type="text"
               value={subject}
-              onChange={(event) => setSubject(event.target.value)}
+              onChange={(event) => {
+                setSubject(event.target.value);
+                setSelectedTemplateId("custom");
+              }}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
             />
+            <div className="space-y-2">
+              <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Templates rapides</p>
+              <div className="flex flex-wrap gap-2">
+                {MESSAGE_TEMPLATES.map((template) => (
+                  <button
+                    key={template.id}
+                    type="button"
+                    onClick={() => {
+                      setSubject(template.subject);
+                      setMessageBody(template.body);
+                      setSelectedTemplateId(template.id);
+                    }}
+                    className={`btn btn-ghost btn-xs rounded-full border ${
+                      selectedTemplateId === template.id
+                        ? "border-sky-300 bg-sky-50 text-sky-700"
+                        : "border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                    }`}
+                  >
+                    {template.label}
+                  </button>
+                ))}
+                <span
+                  className={`btn btn-ghost btn-xs rounded-full border ${
+                    selectedTemplateId === "custom"
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                      : "border-slate-200 text-slate-500"
+                  }`}
+                >
+                  {selectedTemplateId === "custom" ? "Personnalisé" : "Custom"}
+                </span>
+              </div>
+            </div>
             <label className="text-xs uppercase tracking-[0.35em] text-slate-400">Message</label>
             <textarea
               value={messageBody}
-              onChange={(event) => setMessageBody(event.target.value)}
+              onChange={(event) => {
+                setMessageBody(event.target.value);
+                setSelectedTemplateId("custom");
+              }}
               className="min-h-[180px] w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
             />
             <p className="text-xs text-slate-500">

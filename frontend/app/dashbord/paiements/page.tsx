@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { LuBell, LuCalendarDays, LuDownload, LuFileText, LuHistory, LuLoader, LuRefreshCw } from "react-icons/lu";
 import { toast } from "react-toastify";
 import { authStorage } from "../../../lib/auth-client";
-import { sendPaymentEmail } from "../../../lib/email";
 import { useGestionStore, type Property, type Tenant } from "../GestionStore";
 
 type PaymentDraft = {
@@ -281,15 +280,28 @@ export default function DashboardPaiements() {
       if (!response.ok || !data?.url) {
         throw new Error(data?.message || "Impossible de creer la session Stripe.");
       }
-      await sendPaymentEmail({
-        toEmail: normalizedEmail,
-        toName: payment.tenant.name,
-        propertyName: payment.property?.name,
-        amount: formatCurrency(payment.amount),
-        dueDate: payment.dueDate.toLocaleDateString("fr-FR"),
-        paymentUrl: data.url,
+      const subject = `Paiement en ligne - ${payment.property?.name ?? "Votre logement"}`;
+      const dueDateText = payment.dueDate.toLocaleDateString("fr-FR");
+      const emailBody =
+        `Bonjour ${payment.tenant.name},\n\n` +
+        `Vous pouvez regler ${formatCurrency(payment.amount)} via le lien securise suivant : ${data.url}\n\n` +
+        `Echeance : ${dueDateText}\n` +
+        `Periode : ${payment.billingMonths} mois.\n\nMerci pour votre reactivite.`;
+      const messageResponse = await fetch(`${apiBase}/api/messages/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ownerId: ownerId ?? payment.tenant.ownerId,
+          tenantIds: [payment.tenant.id],
+          subject,
+          body: emailBody,
+        }),
       });
-      toast.success(`Lien de paiement envoye a ${payment.tenant.name}.`);
+      if (!messageResponse.ok) {
+        const payload = await messageResponse.json().catch(() => null);
+        throw new Error(payload?.message || "Le lien Stripe a été créé mais l'email n'a pas pu être envoyé.");
+      }
+      toast.success(`Lien de paiement envoyé à ${payment.tenant.name}.`);
       refreshHistory();
     } catch (error) {
       const message = error instanceof Error ? error.message : "Impossible d initialiser Stripe.";

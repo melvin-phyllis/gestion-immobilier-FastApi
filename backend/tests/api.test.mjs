@@ -15,10 +15,12 @@ const setupEnv = () => {
   process.env.FIREBASE_DATABASE_SECRET = '';
   process.env.STRIPE_SECRET_KEY = 'sk_test_dummy';
   process.env.CLIENT_ORIGIN = 'http://localhost:3000';
-  process.env.EMAILJS_SERVICE_ID = 'service_test';
-  process.env.EMAILJS_REMINDER_TEMPLATE_ID = 'template_test';
-  process.env.EMAILJS_PUBLIC_KEY = 'public_test';
-  process.env.EMAILJS_PRIVATE_KEY = 'private_test';
+  process.env.SMTP_HOST = 'smtp.test';
+  process.env.SMTP_PORT = '587';
+  process.env.SMTP_USER = 'user@test';
+  process.env.SMTP_PASSWORD = 'pass';
+  process.env.MAIL_FROM = 'Test <test@example.com>';
+  process.env.MAIL_REPLY_TO = 'reply@example.com';
   process.env.APP_URL = 'http://localhost:3000';
   process.env.EMAIL_LOGO_URL = 'http://localhost:3000/logo.png';
 };
@@ -36,7 +38,7 @@ const buildResponse = (body, status = 200) => ({
 });
 
 let firebaseStore;
-let emailRequests;
+let mailRequests;
 const setupFirebaseMock = () => {
   firebaseStore = {
     locataires: {},
@@ -44,13 +46,9 @@ const setupFirebaseMock = () => {
     messages: {},
     remindersLogs: {},
   };
-  emailRequests = [];
+  mailRequests = [];
   let counter = 1;
   global.fetch = vi.fn(async (url, options = {}) => {
-    if (typeof url === 'string' && url.includes('api.emailjs.com')) {
-      emailRequests.push(JSON.parse(options.body || '{}'));
-      return buildResponse({ status: 'ok' }, 200);
-    }
     const method = (options.method || 'GET').toUpperCase();
     const match = /\/(locataires|proprietes|messages|remindersLogs)(?:\/([^/.]+))?\.json/.exec(url);
     if (!match) {
@@ -115,6 +113,7 @@ const loadServer = () => {
 
 let app;
 let fakeStripe;
+let fakeMailer;
 
 beforeEach(() => {
   vi.resetModules();
@@ -122,12 +121,19 @@ beforeEach(() => {
   setupFirebaseMock();
   fakeStripe = createFakeStripe();
   global.__TEST_STRIPE_CLIENT__ = fakeStripe;
+  fakeMailer = {
+    sendMail: vi.fn(async (message) => {
+      mailRequests.push(message);
+    }),
+  };
+  global.__TEST_MAIL_TRANSPORT__ = fakeMailer;
   ({ app } = loadServer());
 });
 
 afterEach(() => {
   delete global.fetch;
   delete global.__TEST_STRIPE_CLIENT__;
+  delete global.__TEST_MAIL_TRANSPORT__;
 });
 
 describe('Auth API', () => {
@@ -324,8 +330,8 @@ describe('Reminders API', () => {
       })
       .expect(200);
     expect(response.body.sent).toBe(1);
-    expect(emailRequests).toHaveLength(1);
-    expect(emailRequests[0].template_params.to_email).toBe('luc@example.com');
+    expect(mailRequests).toHaveLength(1);
+    expect(mailRequests[0].to).toBe('luc@example.com');
     const logEntries = Object.values(firebaseStore.remindersLogs);
     expect(logEntries.length).toBe(1);
     expect(logEntries[0].sent).toBe(1);

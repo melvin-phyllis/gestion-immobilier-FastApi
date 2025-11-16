@@ -80,10 +80,10 @@ Utilisateur API (User)
   - `dueDate`, `paymentMonths`, `amount`
 - **Webhook `/api/payments/webhook`** : enregistre la confirmation de paiement, enrichit les historiques (via Stripe API ou front).
 
-### 2.3 EmailJS
+### 2.3 SMTP / Nodemailer
 
-- **Rappels automatiques** : `EMAILJS_REMINDER_TEMPLATE_ID` + `REMINDER_ENABLED`.
-- **Messages manuels** : `sendTemplateEmail` injecte `template_params` (`to_email`, `message_body`, `amount_due`, etc.).
+- **Rappels automatiques** : `scheduleMonthlyReminder()` s’appuie sur Nodemailer pour envoyer les emails si `REMINDER_ENABLED` est vrai.
+- **Messages manuels** : `/api/messages/send` et `/api/reminders/send` construisent un sujet/corps et appellent `sendMail` (Nodemailer).
 
 ### 2.4 Stockage local (`backend/data/users.json`)
 
@@ -101,10 +101,10 @@ Ce fichier sert d’annuaire minimal pour l’authentification (`/api/auth/regis
 
 ## 3. Flux métier & usage des données
 
-1. **Onboarding** : création d’un Owner + import Properties + Tenants (CSV/Firebase). Les relations `ownerId`/`propertyId` sont hydratées immédiatement.
+1. **Mise en route** : création d’un Owner + import Properties + Tenants (CSV/Firebase). Les relations `ownerId`/`propertyId` sont hydratées immédiatement.
 2. **Paiements** : le front appelle `/api/payments/checkout`, la session Stripe contient les métadonnées pour rattacher le paiement aux entités locales.
 3. **Rappels** :
-   - **Automatiques** : cron `scheduleMonthlyReminder()` récupère Tenants + Properties, calcule la prochaine échéance (`computeNextDueDate`) et envoie Emails via EmailJS si `REMINDER_ENABLED`.
+   - **Automatiques** : cron `scheduleMonthlyReminder()` récupère Tenants + Properties, calcule la prochaine échéance (`computeNextDueDate`) et envoie les emails via Nodemailer si `REMINDER_ENABLED`.
    - **Manuels** : front `/dashbord/loyers` → `/api/reminders/send` -> enregistre `ReminderLog` + `Message` pour chaque locataire ciblé.
 4. **Historique & support** : `/api/reminders/history` (logs de campagnes) + `/api/messages` pour garder une trace de toutes les communications.
 

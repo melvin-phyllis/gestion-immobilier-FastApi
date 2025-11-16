@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { LuMail, LuPencil, LuPhoneCall, LuShieldCheck, LuTrash2, LuUserPlus } from "react-icons/lu";
 import { toast } from "react-toastify";
-import { useGestionStore, type Property, type Tenant, type TenantStatus, type TenantInput } from "../GestionStore";
 import { authStorage, type AuthUser } from "../../../lib/auth-client";
+import { useGestionStore, type Property, type Tenant, type TenantInput, type TenantStatus } from "../GestionStore";
 
 const tenantStatusLabel: Record<TenantStatus, string> = {
   active: "Actif",
-  pending: "Onboarding",
+  pending: "installation",
   late: "Retard",
 };
 
@@ -238,7 +238,7 @@ export default function DashboardLocataires() {
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <TenantStat label="Actifs" value={stats.active} />
-          <TenantStat label="Onboarding" value={stats.pending} />
+          <TenantStat label="installation" value={stats.pending} />
           <TenantStat label="Retards" value={stats.late} />
           <TenantStat label="Lots attribues" value={`${stats.assignmentRate}%`} />
         </div>
@@ -433,7 +433,7 @@ const TenantForm = ({
             className="w-full rounded-2xl border border-slate-200 px-3 py-2 text-sm shadow-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100"
           >
             <option value="active">Actif</option>
-            <option value="pending">Onboarding</option>
+            <option value="pending">installation</option>
             <option value="late">Retard</option>
           </select>
         </label>

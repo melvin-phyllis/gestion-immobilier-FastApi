@@ -112,60 +112,60 @@ const faqs = [
 
 export default function Page() {
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100">
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950" />
+    <main className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-slate-50 text-slate-900">
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-sky-100 via-white to-blue-50" />
       <div className="relative isolate overflow-hidden">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,_rgba(79,70,229,0.35),_transparent_55%)]" />
-        <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-8">
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,_rgba(14,116,210,0.2),_transparent_60%)]" />
+        <header className="mx-auto flex w-full max-w-6xl items-center justify-between rounded-full border border-sky-100 bg-white/90 px-4 py-5 shadow-xl shadow-sky-100/60">
           <div>
-            <p className="text-xs uppercase tracking-[0.4em] text-brand-400">ImmoSphere 360</p>
-            <p className="text-sm text-slate-400">Gestion locative augmentée</p>
+            <p className="text-xs uppercase tracking-[0.4em] text-sky-600">ImmoSphere 360</p>
+            <p className="text-sm text-slate-500">Gestion locative augmentée</p>
           </div>
-          <nav className="hidden items-center gap-6 text-sm text-slate-300 md:flex">
+          <nav className="hidden items-center gap-6 text-sm text-slate-600 md:flex">
             {navLinks.map((link) => (
-              <a key={link.href} href={link.href} className="transition hover:text-white">
+              <a key={link.href} href={link.href} className="transition hover:text-sky-700">
                 {link.label}
               </a>
             ))}
           </nav>
-          <Link href="/login" className="btn btn-primary rounded-full px-6 text-sm font-semibold">
+          <Link href="/login" className="btn btn-primary rounded-full px-6 text-sm font-semibold text-white shadow-lg shadow-sky-200">
             Espace client
           </Link>
         </header>
 
-        <section className="mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-10 md:grid-cols-[1.1fr,0.9fr]">
+        <section className="mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-14 md:grid-cols-[1.1fr,0.9fr]">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-1 text-xs uppercase tracking-[0.3em] text-slate-300">
+            <span className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-4 py-1 text-xs uppercase tracking-[0.3em] text-slate-600 shadow-sm">
               <LuSparkles className="h-4 w-4" /> Suite premium pour bailleurs exigeants
             </span>
-            <h1 className="mt-6 text-4xl font-semibold leading-tight text-white sm:text-5xl">
+            <h1 className="mt-6 text-4xl font-semibold leading-tight text-slate-900 sm:text-5xl">
               Centralisez vos loyers, automatisez vos relances et soignez chaque locataire.
             </h1>
-            <p className="mt-6 text-lg text-slate-300">
+            <p className="mt-6 text-lg text-slate-600">
               ImmoSphere orchestre vos encaissements Stripe, vos relances EmailJS et vos équipes terrain dans une interface
               claire, conforme et prête pour la croissance.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Link href="/login" className="btn btn-primary rounded-full px-8 text-sm font-semibold">
+              <Link href="/login" className="btn btn-primary rounded-full px-8 text-sm font-semibold text-white shadow-lg shadow-sky-200">
                 Lancer la démo guidée
               </Link>
-              <button className="btn btn-ghost rounded-full border border-white/20 px-6 text-sm text-white">
+              <button className="btn btn-outline rounded-full border border-sky-200 px-6 text-sm text-slate-700 hover:border-sky-400 hover:text-sky-700">
                 Télécharger la plaquette
               </button>
             </div>
             <div className="mt-10 grid gap-4 sm:grid-cols-3">
               {heroStats.map((stat) => (
-                <div key={stat.label} className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                  <p className="text-2xl font-semibold text-white">{stat.value}</p>
-                  <p className="text-xs uppercase tracking-[0.3em] text-slate-400">{stat.label}</p>
+                <div key={stat.label} className="rounded-2xl border border-sky-100 bg-white p-4 shadow-lg shadow-sky-100/70">
+                  <p className="text-2xl font-semibold text-slate-900">{stat.value}</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-slate-500">{stat.label}</p>
                 </div>
               ))}
             </div>
           </div>
-          <div className="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur">
-            <div className="flex items-center justify-between text-xs uppercase tracking-[0.4em] text-slate-400">
+          <div className="rounded-3xl border border-sky-100 bg-white p-6 shadow-2xl shadow-sky-100/80">
+            <div className="flex items-center justify-between text-xs uppercase tracking-[0.4em] text-slate-500">
               <p>Flux mensuels</p>
-              <span className="rounded-full border border-emerald-400/40 px-3 py-1 text-emerald-400">Temps réel</span>
+              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-emerald-600">Temps réel</span>
             </div>
             <div className="mt-6 space-y-5 text-sm">
               {[
@@ -173,18 +173,18 @@ export default function Page() {
                 { label: "Charges provisionnées", value: "18 200 €", delta: "+4%" },
                 { label: "Dossiers urgents", value: "3 priorités", delta: "Focus" },
               ].map((item) => (
-                <article key={item.label} className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-                  <div className="flex items-center justify-between text-[0.65rem] uppercase tracking-[0.3em] text-slate-400">
+                <article key={item.label} className="rounded-2xl border border-sky-100 bg-slate-50 p-4">
+                  <div className="flex items-center justify-between text-[0.65rem] uppercase tracking-[0.3em] text-slate-500">
                     <p>{item.label}</p>
-                    <span className="font-semibold text-emerald-400">{item.delta}</span>
+                    <span className="font-semibold text-emerald-500">{item.delta}</span>
                   </div>
-                  <p className="mt-2 text-2xl font-semibold text-white">{item.value}</p>
+                  <p className="mt-2 text-2xl font-semibold text-slate-900">{item.value}</p>
                 </article>
               ))}
             </div>
-            <div className="mt-8 rounded-2xl border border-brand-500/40 bg-brand-500/10 p-5">
-              <h3 className="text-lg font-semibold text-white">Assistant prédictif</h3>
-              <p className="mt-2 text-sm text-slate-300">
+            <div className="mt-8 rounded-2xl border border-brand-500/30 bg-brand-500/5 p-5">
+              <h3 className="text-lg font-semibold text-slate-900">Assistant prédictif</h3>
+              <p className="mt-2 text-sm text-slate-600">
                 Détecte les lots sous-performants, simule vos scénarios fiscaux et suggère les prochaines actions.
               </p>
             </div>
@@ -204,12 +204,12 @@ export default function Page() {
 
         <section
           id="fonctionnalites"
-          className="mx-auto max-w-6xl space-y-8 rounded-[2.5rem] border border-white/10 bg-white/5 px-6 py-12 backdrop-blur md:px-10"
+          className="mx-auto max-w-6xl space-y-8 rounded-[2.5rem] border border-sky-100 bg-white px-6 py-12 shadow-2xl shadow-sky-100/60 md:px-10"
         >
           <div className="text-center">
-            <p className="text-xs uppercase tracking-[0.4em] text-slate-400">Fonctionnalités clés</p>
-            <h2 className="mt-3 text-3xl font-semibold text-white">Tout piloter sans quitter votre navigateur.</h2>
-            <p className="mt-3 text-slate-300">
+            <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Fonctionnalités clés</p>
+            <h2 className="mt-3 text-3xl font-semibold text-slate-900">Tout piloter sans quitter votre navigateur.</h2>
+            <p className="mt-3 text-slate-600">
               ImmoSphere combine portail bailleur, CRM, recouvrement et reporting premium au sein d&apos;une seule expérience.
             </p>
           </div>
@@ -217,17 +217,17 @@ export default function Page() {
             {featureGrid.map((feature) => {
               const Icon = feature.icon;
               return (
-                <article key={feature.title} className="rounded-3xl border border-white/10 bg-slate-950/70 p-6 shadow-xl">
+                <article key={feature.title} className="rounded-3xl border border-slate-100 bg-slate-50 p-6 shadow-inner shadow-white">
                   <div className="flex items-center gap-3">
-                    <span className="rounded-2xl bg-white/10 p-3 text-brand-400">
+                    <span className="rounded-2xl bg-sky-100 p-3 text-sky-600">
                       <Icon className="h-6 w-6" />
                     </span>
-                    <h3 className="text-lg font-semibold text-white">{feature.title}</h3>
+                    <h3 className="text-lg font-semibold text-slate-900">{feature.title}</h3>
                   </div>
-                  <p className="mt-3 text-sm text-slate-300">{feature.description}</p>
-                  <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-400">
+                  <p className="mt-3 text-sm text-slate-600">{feature.description}</p>
+                  <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-500">
                     {feature.chips.map((chip) => (
-                      <span key={chip} className="rounded-full border border-white/20 px-3 py-1 uppercase tracking-[0.3em]">
+                      <span key={chip} className="rounded-full border border-slate-200 px-3 py-1 uppercase tracking-[0.3em]">
                         {chip}
                       </span>
                     ))}
@@ -240,20 +240,20 @@ export default function Page() {
 
         <section
           id="avantages"
-          className="mx-auto mt-16 max-w-6xl grid gap-10 rounded-[2.5rem] border border-white/10 bg-gradient-to-br from-slate-900 to-slate-950 px-6 py-12 md:grid-cols-[1.1fr,0.9fr] md:px-10"
+          className="mx-auto mt-16 max-w-6xl grid gap-10 rounded-[2.5rem] border border-sky-100 bg-white px-6 py-12 shadow-2xl shadow-sky-100/60 md:grid-cols-[1.1fr,0.9fr] md:px-10"
         >
           <div>
             <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Expérience ImmoSphere</p>
-            <h3 className="mt-3 text-3xl font-semibold text-white">Des workflows pensés pour les équipes sur le terrain.</h3>
-            <p className="mt-3 text-slate-300">
+            <h3 className="mt-3 text-3xl font-semibold text-slate-900">Des workflows pensés pour les équipes sur le terrain.</h3>
+            <p className="mt-3 text-slate-600">
               Gestion des demandes, tâches multi-sites, suivi fournisseurs et reporting pilotés par IA pour consacrer votre temps à la relation.
             </p>
             <div className="mt-8 space-y-6">
               {proofPoints.map((point) => (
-                <article key={point.title} className="rounded-3xl border border-white/10 bg-slate-900/60 p-6">
-                  <h4 className="text-xl font-semibold text-white">{point.title}</h4>
-                  <p className="mt-2 text-sm text-slate-300">{point.description}</p>
-                  <ul className="mt-4 space-y-2 text-sm text-slate-400">
+                <article key={point.title} className="rounded-3xl border border-slate-100 bg-slate-50 p-6">
+                  <h4 className="text-xl font-semibold text-slate-900">{point.title}</h4>
+                  <p className="mt-2 text-sm text-slate-600">{point.description}</p>
+                  <ul className="mt-4 space-y-2 text-sm text-slate-500">
                     {point.bullets.map((bullet) => (
                       <li key={bullet}>• {bullet}</li>
                     ))}
@@ -262,18 +262,18 @@ export default function Page() {
               ))}
             </div>
           </div>
-          <div className="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur">
+          <div className="rounded-3xl border border-slate-100 bg-slate-50 p-6">
             <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Automatisation</p>
-            <h3 className="mt-3 text-2xl font-semibold text-white">Un plan clair en trois étapes.</h3>
+            <h3 className="mt-3 text-2xl font-semibold text-slate-900">Un plan clair en trois étapes.</h3>
             <div className="mt-6 space-y-6">
               {automationSteps.map((step, index) => (
                 <article key={step.title} className="flex gap-4">
-                  <span className="mt-1 flex h-8 w-8 items-center justify-center rounded-full border border-white/30 text-sm font-semibold text-white">
+                  <span className="mt-1 flex h-8 w-8 items-center justify-center rounded-full border border-sky-200 bg-white text-sm font-semibold text-slate-700">
                     {index + 1}
                   </span>
                   <div>
-                    <h4 className="text-lg font-semibold text-white">{step.title}</h4>
-                    <p className="text-sm text-slate-300">{step.detail}</p>
+                    <h4 className="text-lg font-semibold text-slate-900">{step.title}</h4>
+                    <p className="text-sm text-slate-600">{step.detail}</p>
                   </div>
                 </article>
               ))}
@@ -283,24 +283,24 @@ export default function Page() {
 
         <section className="mx-auto mt-16 max-w-6xl grid gap-6 px-4 md:grid-cols-2">
           {testimonials.map((testimonial) => (
-            <article key={testimonial.author} className="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur">
-              <p className="text-lg font-semibold text-white">“{testimonial.quote}”</p>
-              <p className="mt-4 text-sm text-slate-400">
+            <article key={testimonial.author} className="rounded-3xl border border-slate-100 bg-white p-6 shadow-lg shadow-sky-100/70">
+              <p className="text-lg font-semibold text-slate-900">“{testimonial.quote}”</p>
+              <p className="mt-4 text-sm text-slate-500">
                 {testimonial.author} — {testimonial.role}
               </p>
             </article>
           ))}
         </section>
 
-        <section className="mx-auto mt-16 max-w-5xl rounded-[2.5rem] border border-white/10 bg-white/5 px-6 py-12 text-slate-200 backdrop-blur md:px-10">
-          <h3 className="text-center text-3xl font-semibold text-white">Questions fréquentes</h3>
+        <section className="mx-auto mt-16 max-w-5xl rounded-[2.5rem] border border-slate-100 bg-white px-6 py-12 text-slate-700 shadow-2xl shadow-sky-100/50 md:px-10">
+          <h3 className="text-center text-3xl font-semibold text-slate-900">Questions fréquentes</h3>
           <div className="mt-8 space-y-6">
             {faqs.map((faq) => (
-              <details key={faq.question} className="group rounded-2xl border border-white/10 bg-slate-950/60 p-6">
-                <summary className="cursor-pointer text-lg font-semibold text-white group-open:text-brand-300">
+              <details key={faq.question} className="group rounded-2xl border border-slate-100 bg-slate-50 p-6">
+                <summary className="cursor-pointer text-lg font-semibold text-slate-900 group-open:text-sky-600">
                   {faq.question}
                 </summary>
-                <p className="mt-3 text-sm text-slate-300">{faq.answer}</p>
+                <p className="mt-3 text-sm text-slate-600">{faq.answer}</p>
               </details>
             ))}
           </div>
@@ -308,32 +308,32 @@ export default function Page() {
 
         <section
           id="tarifs"
-          className="mx-auto my-16 max-w-5xl rounded-[2.5rem] border border-white/10 bg-gradient-to-r from-brand-500/30 via-slate-900 to-indigo-500/40 px-6 py-12 text-center text-white"
+          className="mx-auto my-16 max-w-5xl rounded-[2.5rem] border border-sky-100 bg-gradient-to-r from-sky-100 via-white to-blue-100 px-6 py-12 text-center text-slate-900 shadow-2xl shadow-sky-100/60"
         >
-          <p className="text-xs uppercase tracking-[0.4em] text-white/70">Passer à ImmoSphere</p>
+          <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Passer à ImmoSphere</p>
           <h3 className="mt-4 text-3xl font-semibold">Prêt à accélérer votre portefeuille locatif ?</h3>
-          <p className="mt-3 text-slate-100/80">
+          <p className="mt-3 text-slate-600">
             Onboardez-vous en 48h : paramétrage, import des lots, formation et support premium inclus.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <Link href="/login" className="btn btn-primary rounded-full px-8 text-sm font-semibold">
+            <Link href="/login" className="btn btn-primary rounded-full px-8 text-sm font-semibold text-white shadow-lg shadow-sky-200">
               Accéder à la démo
             </Link>
-            <button className="btn btn-ghost rounded-full border border-white/40 px-6 text-sm text-white">
+            <button className="btn btn-outline rounded-full border border-sky-200 px-6 text-sm text-slate-700 hover:border-sky-400 hover:text-sky-700">
               Parler à un expert
             </button>
           </div>
         </section>
 
-        <footer className="mx-auto mb-10 flex w-full max-w-6xl flex-col gap-4 rounded-3xl border border-white/10 bg-slate-950/70 px-6 py-6 text-xs uppercase tracking-[0.3em] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="mx-auto mb-10 flex w-full max-w-6xl flex-col gap-4 rounded-3xl border border-sky-100 bg-white px-6 py-6 text-xs uppercase tracking-[0.3em] text-slate-500 shadow-xl shadow-sky-100/70 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} ImmoSphere — Gestion locative nouvelle génération.</p>
           <div className="flex flex-wrap items-center gap-6 text-[0.7rem]">
             {navLinks.map((link) => (
-              <a key={link.href} href={link.href} className="transition hover:text-white">
+              <a key={link.href} href={link.href} className="transition hover:text-sky-700">
                 {link.label}
               </a>
             ))}
-            <Link href="/login" className="transition hover:text-white">
+            <Link href="/login" className="transition hover:text-sky-700">
               Connexion
             </Link>
           </div>

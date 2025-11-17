@@ -1,0 +1,8 @@
+<svg width="500" height="500" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g fill="#0F2D4A">
+    <path d="M245 55c4-3 11-3 15 0l165 121c3 3 5 7 5 11v216c0 8-7 15-15 15h-79V302c0-8-7-15-15-15h-128c-8 0-15 7-15 15v116H88c-8 0-15-7-15-15V187c0-4 2-8 5-11l167-121z"/>
+    <path d="M178 197h144v120H178z" fill="#173555" />
+    <path d="M250 320c-29 0-52 23-52 52 0 28 23 52 52 52s52-24 52-52c0-29-23-52-52-52zm0 72c-11 0-20-9-20-20 0-12 9-21 20-21 11 0 20 9 20 21 0 11-9 20-20 20z"/>
+  </g>
+  <text x="230" y="350" font-family="'Open Sans', sans-serif" font-size="180" fill="#0F2D4A" font-weight="600">Locatus</text>
+</svg>

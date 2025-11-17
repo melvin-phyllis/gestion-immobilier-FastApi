@@ -171,38 +171,7 @@ const RegisterPage = () => {
               >
                 {isSubmitting ? "Creation..." : "Creer le compte"}
               </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  if (isGoogleSubmitting || isSubmitting) return;
-                  setError(null);
-                  setIsGoogleSubmitting(true);
-                  try {
-                    const session = await loginWithGoogle();
-                    authStorage.setSession(session);
-                    toast.success("Connexion Google reussie.");
-                    router.push("/dashbord");
-                  } catch (requestError) {
-                    const message =
-                      requestError instanceof Error ? requestError.message : "Impossible d utiliser Google pour le moment.";
-                    setError(message);
-                    toast.error(message);
-                  } finally {
-                    setIsGoogleSubmitting(false);
-                  }
-                }}
-                disabled={isGoogleSubmitting || isSubmitting}
-                className="btn btn-outline btn-block rounded-2xl text-sm font-semibold"
-              >
-                {isGoogleSubmitting ? (
-                  "Connexion..."
-                ) : (
-                  <span className="flex items-center justify-center gap-2">
-                    <FcGoogle className="size-5" />
-                    Continuer avec Google
-                  </span>
-                )}
-              </button>
+            
               <p className="text-center text-xs text-base-content/60">
                 Deja inscrit ?{" "}
                 <Link href="/login" className="font-semibold text-brand-600 hover:underline">

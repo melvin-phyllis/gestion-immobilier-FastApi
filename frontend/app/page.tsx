@@ -1,344 +1,649 @@
-﻿import Link from "next/link";
+"use client";
+
+import { Button } from '@/code/components/ui/button';
+import { Card } from '@/code/components/ui/card';
+import { ArrowRight, BarChart3, Building2, Play, Users } from 'lucide-react';
+import Image from "next/image";
+import Link from "next/link";
+import { useState } from "react";
 import {
-  LuBell,
+  LuArrowRight,
+  LuBuilding2,
   LuCalendarCheck,
   LuChartBar,
-  LuCoins,
-  LuLayers,
-  LuShieldCheck,
-  LuSparkles,
+  LuCheck,
+  LuClock6,
+  LuCreditCard,
+  LuFileText,
+  LuMailCheck,
+  LuMenu,
+  LuShield,
+  LuStar,
+  LuUsers,
+  LuX,
 } from "react-icons/lu";
-
 const navLinks = [
-  { label: "Fonctionnalités", href: "#fonctionnalites" },
-  { label: "Expérience", href: "#avantages" },
-  { label: "Tarifs", href: "#tarifs" },
+  { href: "#fonctionnalites", label: "Fonctionnalités" },
+  { href: "#modules", label: "Modules" },
+  { href: "#tarifs", label: "Tarifs" },
 ];
 
-const heroStats = [
-  { value: "1 200+", label: "lots pilotés" },
-  { value: "98%", label: "loyers encaissés à temps" },
-  { value: "3h", label: "gagnées / dossier" },
+const valuePropositions = [
+  {
+    title: "Gestion locative tout-en-un",
+    detail: "Propriétés, locataires, documents et paiements dans un cockpit unique.",
+  },
+  {
+    title: "Automatisation opérationnelle",
+    detail: "Stripe Checkout, relances Nodemailer, cron et journaux Firebase.",
+  },
+  {
+    title: "Cas Leader World Perfect",
+    detail: "Pensé pour un réseau multi-sites : reporting propriétaire et workflows terrain.",
+  },
 ];
 
-const partners = ["BNP Re", "Foncia", "IAD", "Colonies", "Keymex", "La Résidence"];
+const features = [
+  {
+    title: "Gestion des Biens",
+    description: "Centralisez les informations de vos propriétés",
+    icon: Building2,
+    color: "text-primary",
+    bgColor: "bg-primary/10",
+    items: [
+      "Fiches détaillées",
+      "Suivi des travaux",
+      "Historique complet",
+      "Galerie photos"
+    ]
+  },
+  {
+    title: "Gestion des Locataires",
+    description: "Gérez facilement vos relations locataires",
+    icon: Users,
+    color: "text-secondary",
+    bgColor: "bg-secondary/10",
+    items: [
+      "Dossiers locataires",
+      "Baux numériques",
+      "Communication intégrée",
+      "Quittances automatiques"
+    ]
+  },
+  {
+    title: "Comptabilité Simplifiée",
+    description: "Suivez revenus et dépenses en temps réel",
+    icon: BarChart3,
+    color: "text-accent",
+    bgColor: "bg-accent/10",
+    items: [
+      "Suivi des loyers",
+      "Rapports fiscaux",
+      "Tableaux de bord",
+      "Export comptable"
+    ]
+  }
+]
 
-const featureGrid = [
+const modules = [
   {
-    title: "Cash-flow automatique",
-    description: "Encaissements, relances EmailJS et justificatifs envoyés sans quitter le tableau de bord.",
-    icon: LuCoins,
-    chips: ["Stripe", "EmailJS", "SEPA"],
+    icon: LuCreditCard,
+    title: "Encaissements sécurisés",
+    description: "Stripe Checkout intégré, webhooks Express et factures automatiques.",
   },
   {
-    title: "Command center",
-    description: "Vue 360° sur locataires, baux, documents et tâches partagées avec vos équipes.",
-    icon: LuLayers,
-    chips: ["Vue Kanban", "Notes privées"],
+    icon: LuMailCheck,
+    title: "Relances intelligentes",
+    description: "Templates dynamiques, envoi SMTP et logs Firebase pour vos rappels.",
   },
   {
-    title: "Alerte intelligente",
-    description: "Retards, validations ou visites : chaque étape déclenche une notif contextualisée.",
-    icon: LuBell,
-    chips: ["Mail", "Push", "Webhook"],
-  },
-  {
-    title: "Signature qualifiée",
-    description: "Contrats prêts à l'emploi, horodatage et archivage AES pour tous vos baux.",
-    icon: LuShieldCheck,
-    chips: ["RGPD", "eIDAS"],
-  },
-  {
-    title: "Calendrier partagé",
-    description: "Visites, états des lieux et interventions prestataires synchronisés sur toutes vos équipes.",
     icon: LuCalendarCheck,
-    chips: ["Google", "Outlook"],
+    title: "Opérations terrain",
+    description: "Planning visites, interventions prestataires et tâches multi-sites.",
   },
   {
-    title: "Insights exploitables",
-    description: "KPIs temps réel, prévisions de vacance et alertes de rentabilité par bien.",
+    icon: LuFileText,
+    title: "Conformité documentaire",
+    description: "Contrats e-signés, archivage sécurisé et piste d’audit RGPD.",
+  },
+  {
     icon: LuChartBar,
-    chips: ["Rapports PDF", "Exports"],
+    title: "Reporting & API",
+    description: "Exports financiers, dashboards PDF et API ouvertes.",
+  },
+  {
+    icon: LuUsers,
+    title: "Support réseau",
+    description: "Accompagnement Leader World Perfect, formation et SLA.",
   },
 ];
 
-const automationSteps = [
-  { title: "Import & nettoyage", detail: "CSV, Excel ou Firebase : un clic pour harmoniser vos données." },
-  { title: "Scénarios de loyers", detail: "Définissez vos cycles, seuils de pénalité et relances multi-canaux." },
-  { title: "Exécution automatique", detail: "Cron quotidien + assistant IA pour suivre les exceptions uniquement." },
-];
-
-const proofPoints = [
+const pricingPlans = [
   {
-    title: "Expérience locataire apaisée",
-    description: "Portail 24/7, paiement sécurisé et suivi des demandes pour réduire les appels entrants.",
-    bullets: ["Chat contextualisé", "Historique partagé", "Notifications temps réel"],
+    name: "Starter",
+    price: "49 € / mois",
+    description: "Pour les bailleurs individuels (< 20 lots).",
+    features: [
+      "Dashboard Locatus",
+      "Rappels SMTP planifiés",
+      "Support email",
+      "Import CSV / Excel",
+    ],
+    cta: { label: "Créer un compte", href: "/register" },
   },
   {
-    title: "Conformité intégrée",
-    description: "RGPD, audit trail, archivage légal et contrôles d'identité intégrés par défaut.",
-    bullets: ["Piste d'audit exportable", "Horodatage qualifié", "Chiffrement AES-256"],
-  },
-];
-
-const testimonials = [
-  {
-    quote:
-      "ImmoSphere remplace quatre outils et nous fait gagner deux cycles de facturation chaque trimestre.",
-    author: "Claire Bernard",
-    role: "COO, Colonies",
-  },
-  {
-    quote: "Le module de relance automatique a divisé nos impayés par deux en moins de six mois.",
-    author: "Yanis Ferret",
-    role: "Head of Asset Management, IAD",
-  },
-];
-
-const faqs = [
-  {
-    question: "Combien de temps pour être opérationnel ?",
-    answer: "48h suffisent : nous importons vos lots, configurons Stripe/EmailJS et formons vos équipes.",
+    name: "Pro",
+    price: "129 € / mois",
+    description: "Pour Leader World Perfect et réseaux multi-sites.",
+    features: [
+      "Jusqu’à 100 lots",
+      "Stripe Checkout + Nodemailer",
+      "Reporting avancé",
+      "API & webhooks",
+      "Support prioritaire",
+    ],
+    highlighted: true,
+    cta: { label: "Parler à un expert", href: "mailto:yapomariedanielle0@gmail.com?subject=Plan%20Pro" },
   },
   {
-    question: "Comment fonctionne la tarification ?",
-    answer: "Un abonnement mensuel par lot actif avec remises dégressives dès 50 lots.",
-  },
-  {
-    question: "Puis-je garder mes outils existants ?",
-    answer: "Oui, API publiques + webhooks permettent de synchroniser compta, CRM et BI.",
+    name: "Entreprise",
+    price: "Sur devis",
+    description: "Multi-structures, SLA renforcé et intégrations dédiées.",
+    features: [
+      "Lots illimités",
+      "Connecteurs comptables",
+      "Chef de projet dédié",
+      "Formation sur site",
+      "SLA 99,5 %",
+    ],
+    cta: { label: "Obtenir un devis", href: "mailto:yapomariedanielle0@gmail.com?subject=Plan%20Entreprise" },
   },
 ];
 
-export default function Page() {
+const stats = [
+  { icon: LuBuilding2, value: "1 200+", label: "lots pilotés pour Leader World Perfect" },
+  { icon: LuUsers, value: "450", label: "locataires suivis en temps réel" },
+  { icon: LuStar, value: "98%", label: "loyers encaissés à échéance" },
+  { icon: LuClock6, value: "3h / dossier", label: "de tâches répétitives économisées" },
+];
+
+export default function LandingPage() {
   return (
-    <main className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-slate-50 text-slate-900">
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-sky-100 via-white to-blue-50" />
-      <div className="relative isolate overflow-hidden">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,_rgba(14,116,210,0.2),_transparent_60%)]" />
-        <header className="mx-auto flex w-full max-w-6xl items-center justify-between rounded-full border border-sky-100 bg-white/90 px-4 py-5 shadow-xl shadow-sky-100/60">
-          <div>
-            <p className="text-xs uppercase tracking-[0.4em] text-sky-600">ImmoSphere 360</p>
-            <p className="text-sm text-slate-500">Gestion locative augmentée</p>
-          </div>
-          <nav className="hidden items-center gap-6 text-sm text-slate-600 md:flex">
-            {navLinks.map((link) => (
-              <a key={link.href} href={link.href} className="transition hover:text-sky-700">
+    <main className="bg-gradient-to-b from-sky-50 via-white to-slate-50 text-slate-900">
+      <LandingHeader />
+      <HeroSection />
+      <ValueSection />
+      <FeaturesSection />
+      <PricingSection />
+      <StatsSection />
+      <CallToAction />
+      <LandingFooter />
+    </main>
+  );
+}
+
+function LandingHeader() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  return (
+    <header className="sticky top-0 z-50 border-b border-white/60 bg-white/90 shadow-sm backdrop-blur">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4">
+        <Link href="/" aria-label="Locatus" className="relative block h-16 w-16 md:h-24 md:w-24">
+          <Image src="/locatus-logo.png" alt="Locatus" fill className="object-contain" priority />
+        </Link>
+        <nav className="hidden items-center gap-6 md:flex">
+          {navLinks.map((link) => (
+            <a key={link.href} href={link.href} className="text-sm font-medium text-slate-600 hover:text-sky-700">
+              {link.label}
+            </a>
+          ))}
+          <a href="mailto:yapomariedanielle0@gmail.com" className="text-sm font-medium text-slate-600 hover:text-sky-700">
+            Contact
+          </a>
+        </nav>
+        <div className="hidden items-center gap-3 md:flex">
+          <Link href="/login" className="text-sm font-semibold text-slate-600 hover:text-sky-700">
+            Connexion
+          </Link>
+          <Link
+            href="/register"
+            className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-sky-200 transition hover:bg-sky-500"
+          >
+            Essai gratuit
+          </Link>
+        </div>
+        <button
+          aria-label="Menu"
+          className="text-slate-700 md:hidden"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+        >
+          {mobileMenuOpen ? <LuX className="h-6 w-6" /> : <LuMenu className="h-6 w-6" />}
+        </button>
+      </div>
+      {mobileMenuOpen && (
+        <nav className="border-t border-slate-100 bg-white px-4 py-6 md:hidden">
+          <div className="flex flex-col gap-4">
+            {[...navLinks, { href: "mailto:yapomariedanielle0@gmail.com", label: "Contact" }].map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-sm font-medium text-slate-600 hover:text-sky-700"
+              >
                 {link.label}
               </a>
             ))}
-          </nav>
-          <Link href="/login" className="btn btn-primary rounded-full px-6 text-sm font-semibold text-white shadow-lg shadow-sky-200">
-            Espace client
-          </Link>
-        </header>
-
-        <section className="mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-14 md:grid-cols-[1.1fr,0.9fr]">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-4 py-1 text-xs uppercase tracking-[0.3em] text-slate-600 shadow-sm">
-              <LuSparkles className="h-4 w-4" /> Suite premium pour bailleurs exigeants
-            </span>
-            <h1 className="mt-6 text-4xl font-semibold leading-tight text-slate-900 sm:text-5xl">
-              Centralisez vos loyers, automatisez vos relances et soignez chaque locataire.
-            </h1>
-            <p className="mt-6 text-lg text-slate-600">
-              ImmoSphere orchestre vos encaissements Stripe, vos relances EmailJS et vos équipes terrain dans une interface
-              claire, conforme et prête pour la croissance.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link href="/login" className="btn btn-primary rounded-full px-8 text-sm font-semibold text-white shadow-lg shadow-sky-200">
-                Lancer la démo guidée
+            <div className="flex flex-col gap-2 border-t border-slate-100 pt-4">
+              <Link
+                href="/login"
+                className="rounded-full border border-slate-200 px-5 py-2 text-sm font-semibold text-slate-600 text-center"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Connexion
               </Link>
-              <button className="btn btn-outline rounded-full border border-sky-200 px-6 text-sm text-slate-700 hover:border-sky-400 hover:text-sky-700">
-                Télécharger la plaquette
-              </button>
-            </div>
-            <div className="mt-10 grid gap-4 sm:grid-cols-3">
-              {heroStats.map((stat) => (
-                <div key={stat.label} className="rounded-2xl border border-sky-100 bg-white p-4 shadow-lg shadow-sky-100/70">
-                  <p className="text-2xl font-semibold text-slate-900">{stat.value}</p>
-                  <p className="text-xs uppercase tracking-[0.3em] text-slate-500">{stat.label}</p>
-                </div>
-              ))}
+              <Link
+                href="/register"
+                className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white text-center"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Essai gratuit
+              </Link>
             </div>
           </div>
-          <div className="rounded-3xl border border-sky-100 bg-white p-6 shadow-2xl shadow-sky-100/80">
-            <div className="flex items-center justify-between text-xs uppercase tracking-[0.4em] text-slate-500">
-              <p>Flux mensuels</p>
-              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-emerald-600">Temps réel</span>
-            </div>
-            <div className="mt-6 space-y-5 text-sm">
-              {[
-                { label: "Loyers encaissés", value: "68 500 €", delta: "+12%" },
-                { label: "Charges provisionnées", value: "18 200 €", delta: "+4%" },
-                { label: "Dossiers urgents", value: "3 priorités", delta: "Focus" },
-              ].map((item) => (
-                <article key={item.label} className="rounded-2xl border border-sky-100 bg-slate-50 p-4">
-                  <div className="flex items-center justify-between text-[0.65rem] uppercase tracking-[0.3em] text-slate-500">
-                    <p>{item.label}</p>
-                    <span className="font-semibold text-emerald-500">{item.delta}</span>
-                  </div>
-                  <p className="mt-2 text-2xl font-semibold text-slate-900">{item.value}</p>
-                </article>
-              ))}
-            </div>
-            <div className="mt-8 rounded-2xl border border-brand-500/30 bg-brand-500/5 p-5">
-              <h3 className="text-lg font-semibold text-slate-900">Assistant prédictif</h3>
-              <p className="mt-2 text-sm text-slate-600">
-                Détecte les lots sous-performants, simule vos scénarios fiscaux et suggère les prochaines actions.
-              </p>
-            </div>
-          </div>
-        </section>
+        </nav>
+      )}
+    </header>
+  );
+}
 
-        <section className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-6 px-4 pb-16 text-sm text-slate-400">
-          <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Ils nous font confiance</p>
-          <div className="flex flex-wrap items-center justify-center gap-4 opacity-80">
-            {partners.map((partner) => (
-              <span key={partner} className="text-sm tracking-[0.2em] text-slate-500">
-                {partner}
-              </span>
+function HeroSection() {
+  return (
+
+    <>
+    {/* <section className="relative overflow-hidden px-4 py-16 md:py-24">
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,_rgba(14,116,210,0.2),_transparent_55%)]" />
+      <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
+        <div className="space-y-8">
+          <div className="space-y-4">
+            <span className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-4 py-1 text-xs uppercase tracking-[0.3em] text-slate-600">
+              Suite premium pour bailleurs
+            </span>
+            <h1 className="text-4xl font-semibold leading-tight text-slate-900 md:text-5xl">
+              Locatus : la plateforme Leader World Perfect
+            </h1>
+            <p className="text-lg text-slate-600">
+              Automatisez les encaissements Stripe, les relances Nodemailer et la coordination terrain depuis un seul cockpit relié
+              à Firebase.
+            </p>
+          </div>
+          <div className="flex flex-col gap-4 sm:flex-row">
+            <Link
+              href="/login"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-600 px-6 py-3 text-sm font-semibold text-white shadow-xl shadow-sky-200 transition hover:bg-sky-500"
+            >
+              Accéder à la plateforme
+              <LuArrowRight className="h-4 w-4" />
+            </Link>
+            <a
+              href="mailto:yapomariedanielle0@gmail.com?subject=Demande%20de%20d%C3%A9mo"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 transition hover:border-sky-400 hover:text-sky-700"
+            >
+              <LuPlay className="h-4 w-4" />
+              Organiser une démo
+            </a>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {heroStats.map((stat) => (
+              <div key={stat.label} className="rounded-2xl border border-white bg-white/90 p-4 shadow-lg shadow-slate-100/80">
+                <p className="text-2xl font-semibold text-slate-900">{stat.value}</p>
+                <p className="text-xs uppercase tracking-[0.3em] text-slate-500">{stat.label}</p>
+              </div>
             ))}
           </div>
-        </section>
-
-        <section
-          id="fonctionnalites"
-          className="mx-auto max-w-6xl space-y-8 rounded-[2.5rem] border border-sky-100 bg-white px-6 py-12 shadow-2xl shadow-sky-100/60 md:px-10"
-        >
-          <div className="text-center">
-            <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Fonctionnalités clés</p>
-            <h2 className="mt-3 text-3xl font-semibold text-slate-900">Tout piloter sans quitter votre navigateur.</h2>
-            <p className="mt-3 text-slate-600">
-              ImmoSphere combine portail bailleur, CRM, recouvrement et reporting premium au sein d&apos;une seule expérience.
-            </p>
+        </div>
+        <div className="relative">
+          <div className="rounded-3xl border border-sky-100 bg-white p-6 shadow-2xl shadow-sky-100/70">
+            <div className="rounded-2xl bg-gradient-to-br from-sky-100 via-white to-indigo-100 p-6 text-sm text-slate-700">
+              <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Tableau de bord</p>
+              <h3 className="mt-2 text-xl font-semibold text-slate-900">Vue consolidée</h3>
+              <ul className="mt-4 space-y-2">
+                <li className="flex items-center gap-2 text-sm">
+                  <LuBell className="h-4 w-4 text-sky-600" />
+                  Relances SMTP programmées
+                </li>
+                <li className="flex items-center gap-2 text-sm">
+                  <LuCalendarCheck className="h-4 w-4 text-emerald-600" />
+                  Interventions et visites planifiées
+                </li>
+                <li className="flex items-center gap-2 text-sm">
+                  <LuCreditCard className="h-4 w-4 text-indigo-600" />
+                  Paiements Stripe et quittances
+                </li>
+              </ul>
+            </div>
           </div>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {featureGrid.map((feature) => {
-              const Icon = feature.icon;
-              return (
-                <article key={feature.title} className="rounded-3xl border border-slate-100 bg-slate-50 p-6 shadow-inner shadow-white">
-                  <div className="flex items-center gap-3">
-                    <span className="rounded-2xl bg-sky-100 p-3 text-sky-600">
-                      <Icon className="h-6 w-6" />
-                    </span>
-                    <h3 className="text-lg font-semibold text-slate-900">{feature.title}</h3>
+          <div className="absolute -top-6 -right-4 h-24 w-24 rounded-full bg-sky-100 blur-3xl" />
+          <div className="absolute -bottom-6 -left-4 h-32 w-32 rounded-full bg-indigo-100 blur-3xl" />
+        </div>
+      </div>
+    </section> */}
+
+      <section className="relative overflow-hidden bg-gradient-to-b from-background to-muted/20 py-20 md:py-32">
+        <div className="container mx-auto px-4">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            {/* Left Content */}
+            <div className="space-y-8 animate-fade-in-up">
+              <div className="space-y-4">
+                <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-balance">
+                   Locatus : la plateforme Leader World Perfect
+                </h1>
+                <p className="text-lg md:text-xl text-muted-foreground text-pretty leading-relaxed">
+                  Automatisez les encaissements Stripe, les relances Nodemailer et la coordination terrain depuis un seul cockpit relié
+              à Firebase.
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Button size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90 gap-2">
+                  Commencer gratuitement
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+                <Button size="lg" variant="outline" className="gap-2">
+                  <Play className="h-4 w-4" />
+                  Voir la démo
+                </Button>
+              </div>
+            </div>
+
+            {/* Right Image/Mockup */}
+            <div className="relative animate-fade-in-up delay-100">
+              <div className="relative aspect-[4/3] rounded-2xl bg-gradient-to-br from-primary/10 via-secondary/10 to-accent/10 p-8 shadow-2xl">
+                <img
+                  src="/9413674803f05445b1608f6be202cea86a818ba1-2400x2400.avif"
+                  alt="LocaGest Dashboard"
+                  className="rounded-lg shadow-lg w-full h-full object-cover"
+                />
+              </div>
+              {/* Floating elements */}
+              <div className="absolute -top-4 -right-4 h-24 w-24 rounded-full bg-primary/20 blur-3xl" />
+              <div className="absolute -bottom-4 -left-4 h-32 w-32 rounded-full bg-secondary/20 blur-3xl" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+
+  );
+}
+
+function ValueSection() {
+  return (
+    <section className="mx-auto mt-6 grid max-w-6xl gap-6 px-4 md:grid-cols-3">
+      {valuePropositions.map((item) => (
+        <article key={item.title} className="rounded-3xl border border-sky-100 bg-white p-6 shadow-lg shadow-sky-100/70">
+          <p className="text-xs uppercase tracking-[0.35em] text-sky-500">Gestion locative</p>
+          <h3 className="mt-3 text-xl font-semibold text-slate-900">{item.title}</h3>
+          <p className="mt-2 text-sm text-slate-600">{item.detail}</p>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function FeaturesSection() {
+  return (
+    <section id="fonctionnalites" className="py-16">
+      <div className="mx-auto max-w-6xl px-4">
+        <div className="text-center">
+          <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Fonctionnalités clés</p>
+          <h2 className="mt-3 text-3xl font-semibold text-slate-900">Tout ce qu’il faut pour vos équipes terrain et finance.</h2>
+        </div>
+
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mt-10">
+          {features.map((feature, index) => {
+            const Icon = feature.icon
+            return (
+              <Card
+                key={index}
+                className="p-8  shadow-blue-100 transition-all duration-300 hover:-translate-y-1 border-border/50"
+              >
+                <div className="space-y-6">
+                  {/* Icon */}
+                  <div className={`${feature.bgColor} w-14 h-14 rounded-xl flex items-center justify-center`}>
+                    <Icon className={`h-7 w-7 ${feature.color}`} />
                   </div>
-                  <p className="mt-3 text-sm text-slate-600">{feature.description}</p>
-                  <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-500">
-                    {feature.chips.map((chip) => (
-                      <span key={chip} className="rounded-full border border-slate-200 px-3 py-1 uppercase tracking-[0.3em]">
-                        {chip}
-                      </span>
+
+                  {/* Content */}
+                  <div className="space-y-3">
+                    <h3 className="text-2xl font-bold">{feature.title}</h3>
+                    <p className="text-muted-foreground leading-relaxed">
+                      {feature.description}
+                    </p>
+                  </div>
+
+                  {/* Feature List */}
+                  <ul className="space-y-2">
+                    {feature.items.map((item, idx) => (
+                      <li key={idx} className="flex items-center gap-2 text-sm">
+                        <div className={`h-1.5 w-1.5 rounded-full ${feature.bgColor}`} />
+                        <span>{item}</span>
+                      </li>
                     ))}
+                  </ul>
+                </div>
+              </Card>
+            )
+          })}
+        </div>
+        <div id="modules" className="mt-16 space-y-6">
+          <div className="text-center">
+            <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Modules Locatus</p>
+            <h3 className="mt-3 text-2xl font-semibold text-slate-900">Relié à Stripe, Firebase et Nodemailer.</h3>
+          </div>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {modules.map((module) => {
+              const Icon = module.icon;
+              return (
+                <article key={module.title} className="rounded-3xl border border-slate-100 bg-slate-50 p-6 shadow-inner shadow-white">
+                  <div className="flex items-center gap-3">
+                    <div className="rounded-full bg-white p-3 shadow-sm">
+                      <Icon className="h-5 w-5 text-sky-600" />
+                    </div>
+                    <h4 className="text-lg font-semibold">{module.title}</h4>
                   </div>
+                  <p className="mt-3 text-sm text-slate-600">{module.description}</p>
                 </article>
               );
             })}
           </div>
-        </section>
+        </div>
+      </div>
+    </section>
+  );
+}
 
-        <section
-          id="avantages"
-          className="mx-auto mt-16 max-w-6xl grid gap-10 rounded-[2.5rem] border border-sky-100 bg-white px-6 py-12 shadow-2xl shadow-sky-100/60 md:grid-cols-[1.1fr,0.9fr] md:px-10"
-        >
-          <div>
-            <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Expérience ImmoSphere</p>
-            <h3 className="mt-3 text-3xl font-semibold text-slate-900">Des workflows pensés pour les équipes sur le terrain.</h3>
-            <p className="mt-3 text-slate-600">
-              Gestion des demandes, tâches multi-sites, suivi fournisseurs et reporting pilotés par IA pour consacrer votre temps à la relation.
-            </p>
-            <div className="mt-8 space-y-6">
-              {proofPoints.map((point) => (
-                <article key={point.title} className="rounded-3xl border border-slate-100 bg-slate-50 p-6">
-                  <h4 className="text-xl font-semibold text-slate-900">{point.title}</h4>
-                  <p className="mt-2 text-sm text-slate-600">{point.description}</p>
-                  <ul className="mt-4 space-y-2 text-sm text-slate-500">
-                    {point.bullets.map((bullet) => (
-                      <li key={bullet}>• {bullet}</li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
-            </div>
-          </div>
-          <div className="rounded-3xl border border-slate-100 bg-slate-50 p-6">
-            <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Automatisation</p>
-            <h3 className="mt-3 text-2xl font-semibold text-slate-900">Un plan clair en trois étapes.</h3>
-            <div className="mt-6 space-y-6">
-              {automationSteps.map((step, index) => (
-                <article key={step.title} className="flex gap-4">
-                  <span className="mt-1 flex h-8 w-8 items-center justify-center rounded-full border border-sky-200 bg-white text-sm font-semibold text-slate-700">
-                    {index + 1}
-                  </span>
-                  <div>
-                    <h4 className="text-lg font-semibold text-slate-900">{step.title}</h4>
-                    <p className="text-sm text-slate-600">{step.detail}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="mx-auto mt-16 max-w-6xl grid gap-6 px-4 md:grid-cols-2">
-          {testimonials.map((testimonial) => (
-            <article key={testimonial.author} className="rounded-3xl border border-slate-100 bg-white p-6 shadow-lg shadow-sky-100/70">
-              <p className="text-lg font-semibold text-slate-900">“{testimonial.quote}”</p>
-              <p className="mt-4 text-sm text-slate-500">
-                {testimonial.author} — {testimonial.role}
-              </p>
+function PricingSection() {
+  return (
+    <section id="tarifs" className="bg-white/80 py-16">
+      <div className="mx-auto max-w-6xl px-4">
+        <div className="text-center">
+          <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Tarification</p>
+          <h3 className="mt-3 text-3xl font-semibold text-slate-900">Des plans adaptés à chaque niveau de maturité.</h3>
+        </div>
+        <div className="mt-12 grid gap-6 md:grid-cols-3">
+          {pricingPlans.map((plan) => (
+            <article
+              key={plan.name}
+              className={`rounded-3xl border p-6 ${plan.highlighted
+                ? "border-sky-400 bg-gradient-to-b from-sky-50 via-white to-sky-100 shadow-2xl shadow-sky-200/80 scale-[1.02]"
+                : "border-slate-100 bg-white shadow-lg shadow-sky-100/60"
+                }`}
+            >
+              {plan.highlighted && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-sky-600/10 px-3 py-1 text-xs font-semibold text-sky-700">
+                  <LuStar className="h-3 w-3" />
+                  Plan recommandé
+                </span>
+              )}
+              <h4 className="mt-4 text-2xl font-semibold">{plan.name}</h4>
+              <p className="text-sm text-slate-600">{plan.description}</p>
+              <p className="mt-4 text-3xl font-semibold text-slate-900">{plan.price}</p>
+              <ul className="mt-4 space-y-2 text-sm text-slate-600">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2">
+                    <LuCheck className="mt-1 h-4 w-4 text-sky-600" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={plan.cta.href}
+                className={`mt-6 block rounded-full px-5 py-3 text-center text-sm font-semibold ${plan.highlighted
+                  ? "bg-sky-600 text-white shadow-lg shadow-sky-200"
+                  : "border border-slate-200 text-slate-700 hover:border-sky-400 hover:text-sky-700"
+                  }`}
+              >
+                {plan.cta.label}
+              </Link>
             </article>
           ))}
-        </section>
-
-        <section className="mx-auto mt-16 max-w-5xl rounded-[2.5rem] border border-slate-100 bg-white px-6 py-12 text-slate-700 shadow-2xl shadow-sky-100/50 md:px-10">
-          <h3 className="text-center text-3xl font-semibold text-slate-900">Questions fréquentes</h3>
-          <div className="mt-8 space-y-6">
-            {faqs.map((faq) => (
-              <details key={faq.question} className="group rounded-2xl border border-slate-100 bg-slate-50 p-6">
-                <summary className="cursor-pointer text-lg font-semibold text-slate-900 group-open:text-sky-600">
-                  {faq.question}
-                </summary>
-                <p className="mt-3 text-sm text-slate-600">{faq.answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <section
-          id="tarifs"
-          className="mx-auto my-16 max-w-5xl rounded-[2.5rem] border border-sky-100 bg-gradient-to-r from-sky-100 via-white to-blue-100 px-6 py-12 text-center text-slate-900 shadow-2xl shadow-sky-100/60"
-        >
-          <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Passer à ImmoSphere</p>
-          <h3 className="mt-4 text-3xl font-semibold">Prêt à accélérer votre portefeuille locatif ?</h3>
-          <p className="mt-3 text-slate-600">
-            Onboardez-vous en 48h : paramétrage, import des lots, formation et support premium inclus.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <Link href="/login" className="btn btn-primary rounded-full px-8 text-sm font-semibold text-white shadow-lg shadow-sky-200">
-              Accéder à la démo
-            </Link>
-            <button className="btn btn-outline rounded-full border border-sky-200 px-6 text-sm text-slate-700 hover:border-sky-400 hover:text-sky-700">
-              Parler à un expert
-            </button>
-          </div>
-        </section>
-
-        <footer className="mx-auto mb-10 flex w-full max-w-6xl flex-col gap-4 rounded-3xl border border-sky-100 bg-white px-6 py-6 text-xs uppercase tracking-[0.3em] text-slate-500 shadow-xl shadow-sky-100/70 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} ImmoSphere — Gestion locative nouvelle génération.</p>
-          <div className="flex flex-wrap items-center gap-6 text-[0.7rem]">
-            {navLinks.map((link) => (
-              <a key={link.href} href={link.href} className="transition hover:text-sky-700">
-                {link.label}
-              </a>
-            ))}
-            <Link href="/login" className="transition hover:text-sky-700">
-              Connexion
-            </Link>
-          </div>
-        </footer>
+        </div>
       </div>
-    </main>
+    </section>
+  );
+}
+
+function StatsSection() {
+  return (
+    <section className="py-16">
+      <div className="mx-auto max-w-6xl px-4">
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+          {stats.map((stat) => {
+            const Icon = stat.icon;
+            return (
+              <div key={stat.label} className="rounded-3xl border border-slate-100 bg-white p-6 text-center shadow shadow-slate-100">
+                <Icon className="mx-auto h-8 w-8 text-sky-600" />
+                <p className="mt-3 text-3xl font-semibold text-slate-900">{stat.value}</p>
+                <p className="text-sm text-slate-600">{stat.label}</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CallToAction() {
+  return (
+    <section className="bg-gradient-to-r from-sky-600 to-indigo-600 px-4 py-16 text-white">
+      <div className="mx-auto max-w-3xl text-center space-y-6">
+        <h2 className="text-3xl font-semibold">Passez votre gestion locative en pilote automatique</h2>
+        <p className="text-white/90">
+          Déploiement en 48h, import des lots, paramétrage Stripe et accompagnement personnalisé pour votre réseau.
+        </p>
+        <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <Link
+            href="/register"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-sky-700 shadow-lg"
+          >
+            Démarrer un essai gratuit
+            <LuArrowRight className="h-4 w-4" />
+          </Link>
+          <a
+            href="mailto:yapomariedanielle0@gmail.com?subject=Projet%20Locatus"
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-white/60 px-6 py-3 text-sm font-semibold text-white"
+          >
+            <LuShield className="h-4 w-4" />
+            Contacter nos équipes
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function LandingFooter() {
+  return (
+    <footer className="border-t border-slate-100 bg-white px-4 py-10 text-sm text-slate-600">
+      <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-4">
+        <div className="space-y-2">
+          <Link href="/" aria-label="Locatus" className="relative block h-16 w-16 md:h-20 md:w-20">
+            <Image src="/locatus-logo.png" alt="Locatus" fill className="object-contain" />
+          </Link>
+          <p>Suite pensée pour Leader World Perfect : encaissements Stripe, relances SMTP et cockpit Firebase.</p>
+        </div>
+        <div>
+          <h4 className="font-semibold text-slate-900">Produit</h4>
+          <ul className="mt-3 space-y-1">
+            {navLinks.map((link) => (
+              <li key={link.href}>
+                <a href={link.href} className="hover:text-sky-700">
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h4 className="font-semibold text-slate-900">Entreprise</h4>
+          <ul className="mt-3 space-y-1">
+            <li>
+              <a href="mailto:yapomariedanielle0@gmail.com" className="hover:text-sky-700">
+                Contact
+              </a>
+            </li>
+            <li>
+              <a href="mailto:support@immosphere360.com" className="hover:text-sky-700">
+                Support
+              </a>
+            </li>
+            <li>
+              <Link href="/api" className="hover:text-sky-700">
+                Docs API
+              </Link>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h4 className="font-semibold text-slate-900">Légal</h4>
+          <ul className="mt-3 space-y-1">
+            <li>
+              <Link href="/mentions-legales" className="hover:text-sky-700">
+                Mentions légales
+              </Link>
+            </li>
+            <li>
+              <Link href="/cgu" className="hover:text-sky-700">
+                CGU
+              </Link>
+            </li>
+            <li>
+              <Link href="/confidentialite" className="hover:text-sky-700">
+                Confidentialité
+              </Link>
+            </li>
+            <li>
+              <Link href="/cookies" className="hover:text-sky-700">
+                Cookies
+              </Link>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div className="mx-auto mt-8 flex max-w-6xl flex-col gap-2 border-t border-slate-100 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+        <p>© {new Date().getFullYear()} Locatus — tous droits réservés.</p>
+        <div className="flex gap-4">
+          <a href="#" className="hover:text-sky-700">
+            LinkedIn
+          </a>
+          <a href="#" className="hover:text-sky-700">
+            Twitter
+          </a>
+          <a href="#" className="hover:text-sky-700">
+            Facebook
+          </a>
+        </div>
+      </div>
+    </footer>
   );
 }

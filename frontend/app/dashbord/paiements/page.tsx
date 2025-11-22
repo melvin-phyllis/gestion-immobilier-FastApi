@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { LuBell, LuCalendarDays, LuDownload, LuFileText, LuHistory, LuLoader, LuRefreshCw } from "react-icons/lu";
 import { toast } from "react-toastify";
 import { authStorage } from "../../../lib/auth-client";
@@ -69,6 +69,7 @@ const labelByStatus: Record<Tenant["status"], string> = {
 };
 
 export default function DashboardPaiements() {
+  const router = useRouter();
   const tenants = useGestionStore((state) => state.tenants);
   const properties = useGestionStore((state) => state.properties);
   const loadTenants = useGestionStore((state) => state.loadTenants);
@@ -240,6 +241,11 @@ export default function DashboardPaiements() {
 
   const isLoading = loadingTenants || loadingProperties;
 
+  const handleViewTenant = (tenant: Tenant) => {
+    if (!tenant?.id) return;
+    router.push(`/dashbord/locataires?tenantId=${encodeURIComponent(tenant.id)}`);
+  };
+
   const handlePay = async (payment: PaymentDraft) => {
     if (!payment.amount) {
       toast.error("Montant invalide pour ce locataire.");
@@ -378,7 +384,11 @@ export default function DashboardPaiements() {
                     >
                       {processingTenantId === payment.id ? "En cours..." : "Notifier et enregistrer"}
                     </button>
-                    <button className="btn btn-ghost btn-sm border border-sky-200 text-sky-600 hover:border-sky-300 hover:text-sky-800">
+                    <button
+                      type="button"
+                      onClick={() => handleViewTenant(payment.tenant)}
+                      className="btn btn-ghost btn-sm border border-sky-200 text-sky-600 hover:border-sky-300 hover:text-sky-800"
+                    >
                       Consulter le dossier
                     </button>
                   </div>

@@ -34,6 +34,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [isReady, setIsReady] = useState(false);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     const auth = getAuth(firebaseApp);
@@ -67,6 +68,25 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     await logoutFirebase();
     toast.info("Deconnexion reussie.");
     router.replace("/login");
+  };
+
+  const handleSearchNavigate = () => {
+    const raw = searchTerm.trim();
+    const q = raw.toLowerCase();
+    if (!q) return;
+    const query = `?q=${encodeURIComponent(raw)}`;
+    if (q.includes("locataire") || q.includes("loca")) {
+      router.push(`/dashbord/locataires${query}`);
+    } else if (q.includes("propr") || q.includes("bien") || q.includes("lot")) {
+      router.push(`/dashbord/proprietes${query}`);
+    } else if (q.includes("paiement") || q.includes("stripe") || q.includes("facture")) {
+      router.push(`/dashbord/paiements${query}`);
+    } else if (q.includes("location") || q.includes("bail")) {
+      router.push(`/dashbord/locations${query}`);
+    } else {
+      router.push(`/dashbord/locataires${query}`);
+    }
+    setSearchTerm("");
   };
 
   if (!isReady) {
@@ -130,6 +150,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     type="search"
                     placeholder="Rechercher un lot, locataire, paiement..."
                     className="w-full rounded-2xl border border-sky-100 bg-sky-50 py-2 pl-10 pr-4 text-sm text-slate-700 placeholder:text-slate-400 focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        handleSearchNavigate();
+                      }
+                    }}
                   />
                 </div>
                 <button className="rounded-2xl border border-sky-100 bg-sky-50 p-2 text-slate-500 transition hover:bg-white">

@@ -64,6 +64,7 @@ export default function DashboardProprietes() {
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
     setCurrentUser(authStorage.getUser());
@@ -103,12 +104,18 @@ export default function DashboardProprietes() {
   }, [ownedTenants]);
 
   const stats = useMemo(() => {
-    const occupiedCount = ownedProperties.filter((item) => item.status === "occupied").length;
-    const vacantCount = ownedProperties.filter((item) => item.status === "vacant").length;
+    const occupiedCount = ownedProperties.filter((item) => {
+      const hasTenant = Boolean(tenantsByProperty[item.id]?.length);
+      return hasTenant || item.status === "occupied";
+    }).length;
+    const vacantCount = ownedProperties.filter((item) => {
+      const hasTenant = Boolean(tenantsByProperty[item.id]?.length);
+      return !hasTenant && item.status === "vacant";
+    }).length;
     const totalRent = ownedProperties.reduce((sum, item) => sum + item.rent, 0);
     const totalCharges = ownedProperties.reduce((sum, item) => sum + item.charges, 0);
     return { occupiedCount, vacantCount, totalRent, totalCharges };
-  }, [ownedProperties]);
+  }, [ownedProperties, tenantsByProperty]);
 
   const isValid =
     form.name.trim() &&
@@ -182,23 +189,70 @@ export default function DashboardProprietes() {
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-sky-100 bg-white/90 p-4 shadow">
+        <div>
+          <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Gestion des biens</p>
+          <h1 className="text-xl font-semibold text-slate-900">Pilotage de votre parc</h1>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            resetForm();
+            setShowModal(true);
+          }}
+          className="rounded-full bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-sky-600/25 transition hover:bg-sky-500"
+        >
+          Ajouter un bien
+        </button>
+      </div>
+
+      {showModal ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-3 py-6">
+          <div className="w-full max-w-3xl rounded-3xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+              <div>
+                <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Gestion des biens</p>
+                <h2 className="text-lg font-semibold text-slate-900">{editingId ? "Modifier le bien" : "Ajouter un bien"}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  resetForm();
+                  setShowModal(false);
+                }}
+                className="text-sm font-medium text-slate-500 hover:text-slate-700"
+              >
+                Fermer
+              </button>
+            </div>
+            <div className="max-h-[75vh] overflow-y-auto p-6">
+              <PropertyForm
+                form={form}
+                setForm={setForm}
+                editing={Boolean(editingId)}
+                onSubmit={async () => {
+                  await handleSubmit();
+                  setShowModal(false);
+                }}
+                onCancel={() => {
+                  resetForm();
+                  setShowModal(false);
+                }}
+                isValid={Boolean(isValid)}
+                isSaving={isSaving}
+                error={formError}
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatTile label="Biens occupes" value={stats.occupiedCount} />
         <StatTile label="Biens vacants" value={stats.vacantCount} />
         <StatTile label="Loyers cumules" value={formatCurrency(stats.totalRent)} />
         <StatTile label="Charges cumulees" value={formatCurrency(stats.totalCharges)} />
       </section>
-
-      <PropertyForm
-        form={form}
-        setForm={setForm}
-        editing={Boolean(editingId)}
-        onSubmit={handleSubmit}
-        onCancel={resetForm}
-        isValid={Boolean(isValid)}
-        isSaving={isSaving}
-        error={formError}
-      />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {loadingProperties && !ownedProperties.length ? (

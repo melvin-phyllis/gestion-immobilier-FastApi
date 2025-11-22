@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { LuMail, LuPencil, LuPhoneCall, LuShieldCheck, LuTrash2, LuUserPlus } from "react-icons/lu";
 import { toast } from "react-toastify";
 import { authStorage, type AuthUser } from "../../../lib/auth-client";
@@ -62,11 +63,15 @@ export default function DashboardLocataires() {
   const updateTenant = useGestionStore((state) => state.updateTenant);
   const deleteTenant = useGestionStore((state) => state.deleteTenant);
   const loadTenants = useGestionStore((state) => state.loadTenants);
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams?.get("q") ?? "";
   const [form, setForm] = useState<TenantFormState>(() => buildEmptyForm());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [searchTerm, setSearchTerm] = useState(initialQuery);
+  const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
     setCurrentUser(authStorage.getUser());
@@ -94,11 +99,6 @@ export default function DashboardLocataires() {
     }
   }, [friendlyTenantError]);
 
-  const ownedTenants = useMemo(() => {
-    if (!currentUser) return tenants;
-    return tenants.filter((tenant) => tenant.ownerId === currentUser.id);
-  }, [currentUser, tenants]);
-
   const ownedProperties = useMemo(() => {
     if (!currentUser) return properties;
     return properties.filter((property) => property.ownerId === currentUser.id);
@@ -111,6 +111,25 @@ export default function DashboardLocataires() {
     }, {});
   }, [ownedProperties]);
 
+  const ownedTenants = useMemo(() => {
+    if (!currentUser) return tenants;
+    return tenants.filter((tenant) => tenant.ownerId === currentUser.id);
+  }, [currentUser, tenants]);
+
+  const filteredTenants = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return ownedTenants;
+    return ownedTenants.filter((tenant) => {
+      const propertyName = tenant.propertyId ? propertyDictionary[tenant.propertyId]?.name ?? "" : "";
+      return (
+        tenant.name.toLowerCase().includes(q) ||
+        tenant.email.toLowerCase().includes(q) ||
+        tenant.phone.toLowerCase().includes(q) ||
+        propertyName.toLowerCase().includes(q)
+      );
+    });
+  }, [ownedTenants, propertyDictionary, searchTerm]);
+
   const availableProperties = useMemo(() => {
     return ownedProperties.filter((property) => {
       const occupant = ownedTenants.find((tenant) => tenant.propertyId === property.id);
@@ -121,14 +140,14 @@ export default function DashboardLocataires() {
   }, [ownedProperties, ownedTenants, editingId]);
 
   const stats = useMemo(() => {
-    const total = ownedTenants.length;
-    const active = ownedTenants.filter((tenant) => tenant.status === "active").length;
-    const pending = ownedTenants.filter((tenant) => tenant.status === "pending").length;
-    const late = ownedTenants.filter((tenant) => tenant.status === "late").length;
-    const attached = ownedTenants.filter((tenant) => Boolean(tenant.propertyId)).length;
+    const total = filteredTenants.length;
+    const active = filteredTenants.filter((tenant) => tenant.status === "active").length;
+    const pending = filteredTenants.filter((tenant) => tenant.status === "pending").length;
+    const late = filteredTenants.filter((tenant) => tenant.status === "late").length;
+    const attached = filteredTenants.filter((tenant) => Boolean(tenant.propertyId)).length;
     const assignmentRate = total ? Math.round((attached / total) * 100) : 0;
     return { total, active, pending, late, assignmentRate };
-  }, [ownedTenants]);
+  }, [filteredTenants]);
 
   const validationMessage = useMemo(() => {
     if (!form.name.trim()) return "Le nom du locataire est requis.";
@@ -207,6 +226,7 @@ export default function DashboardLocataires() {
       entryDate: tenant.entryDate,
       paymentMonths: tenant.paymentMonths ?? 1,
     });
+    setShowModal(true);
   };
 
   const handleDelete = async (id: string) => {
@@ -234,7 +254,19 @@ export default function DashboardLocataires() {
               Ajoutez vos locataires, affectez-les a un bien et pilotez l onboarding ou les retards depuis un seul endroit.
             </p>
           </div>
-          <LuShieldCheck className="h-10 w-10 text-emerald-500" aria-hidden="true" />
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                resetForm();
+                setShowModal(true);
+              }}
+              className="rounded-full bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-sky-600/25 transition hover:bg-sky-500"
+            >
+              Nouveau dossier
+            </button>
+            <LuShieldCheck className="h-10 w-10 text-emerald-500" aria-hidden="true" />
+          </div>
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <TenantStat label="Actifs" value={stats.active} />
@@ -244,7 +276,7 @@ export default function DashboardLocataires() {
         </div>
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-[1.06fr,0.94fr]">
+      <div className="grid gap-6">
         <section className="space-y-4 rounded-[1.75rem] border border-sky-100 bg-white/95 p-5 shadow-xl shadow-sky-100/70 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -332,19 +364,49 @@ export default function DashboardLocataires() {
             ) : null}
           </ul>
         </section>
-
-        <TenantForm
-          form={form}
-          setForm={setForm}
-          properties={availableProperties}
-          editing={Boolean(editingId)}
-          onSubmit={handleSubmit}
-          onCancel={resetForm}
-          isValid={Boolean(isValid)}
-          isSaving={isSaving}
-          error={formError}
-        />
       </div>
+
+      {showModal ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-3 py-6">
+          <div className="w-full max-w-3xl rounded-[2rem] bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+              <div>
+                <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Ajout locataire</p>
+                <h2 className="text-lg font-semibold text-slate-900">{editingId ? "Modifier le dossier" : "Nouveau dossier"}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  resetForm();
+                  setShowModal(false);
+                }}
+                className="text-sm font-medium text-slate-500 hover:text-slate-700"
+              >
+                Fermer
+              </button>
+            </div>
+            <div className="max-h-[75vh] overflow-y-auto p-6">
+              <TenantForm
+                form={form}
+                setForm={setForm}
+                properties={availableProperties}
+                editing={Boolean(editingId)}
+                onSubmit={async () => {
+                  await handleSubmit();
+                  setShowModal(false);
+                }}
+                onCancel={() => {
+                  resetForm();
+                  setShowModal(false);
+                }}
+                isValid={Boolean(isValid)}
+                isSaving={isSaving}
+                error={formError}
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -68,7 +68,7 @@ const RegisterPage = () => {
               Portail proprietaires
             </span>
             <h1 className="mt-3 text-2xl font-semibold text-base-content">Creer un compte</h1>
-            <p className="text-sm text-base-content/70">Rejoignez la plateforme ImmoSphere en quelques secondes.</p>
+            <p className="text-sm text-base-content/70">Rejoignez la plateforme Locatus en quelques secondes.</p>
           </div>
 
           <form className="space-y-5 text-sm" onSubmit={handleSubmit}>

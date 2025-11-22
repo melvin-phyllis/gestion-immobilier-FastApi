@@ -43,7 +43,7 @@ const emptyForm: PropertyFormState = {
 
 const currencyFormatter = new Intl.NumberFormat("fr-FR", {
   style: "currency",
-  currency: "EUR",
+  currency: "XOF",
 });
 
 const formatCurrency = (value: number) => currencyFormatter.format(value);
@@ -361,7 +361,7 @@ const PropertyForm = ({ form, setForm, editing, onSubmit, onCancel, isValid, isS
           />
         </label>
         <label className="space-y-1 text-sm text-slate-600">
-          Loyer (EUR)
+          Loyer (F CFA)
           <input
             type="number"
             min={0}
@@ -371,7 +371,7 @@ const PropertyForm = ({ form, setForm, editing, onSubmit, onCancel, isValid, isS
           />
         </label>
         <label className="space-y-1 text-sm text-slate-600">
-          Charges (EUR)
+          Charges (F CFA)
           <input
             type="number"
             min={0}

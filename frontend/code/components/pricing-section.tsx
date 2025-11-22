@@ -6,12 +6,12 @@ import { Check, Star } from 'lucide-react'
 const plans = [
   {
     name: "Starter",
-    price: "49€",
+    price: "32 142 F CFA",
     period: "mois",
     description: "Pour les bailleurs individuels jusqu'à 20 lots",
     features: [
       "Jusqu'à 20 lots",
-      "Dashboard ImmoSphere",
+      "Dashboard Locatus",
       "Rappels SMTP planifiés",
       "Support email"
     ],
@@ -20,7 +20,7 @@ const plans = [
   },
   {
     name: "Pro",
-    price: "129€",
+    price: "84 619 F CFA",
     period: "mois",
     description: "Pour Leader World Perfect et les réseaux multi-sites",
     features: [
@@ -30,7 +30,7 @@ const plans = [
       "API Firebase & webhooks",
       "Support prioritaire"
     ],
-    cta: { label: "Parler à un expert", href: "mailto:contact@immosphere360.com?subject=Plan%20Pro" },
+    cta: { label: "Parler à un expert", href: "mailto:contact@locatus.com?subject=Plan%20Pro" },
     popular: true
   },
   {
@@ -45,7 +45,7 @@ const plans = [
       "SLA 99,5 %",
       "Formation sur site"
     ],
-    cta: { label: "Obtenir un devis", href: "mailto:contact@immosphere360.com?subject=Plan%20Entreprise" },
+    cta: { label: "Obtenir un devis", href: "mailto:contact@locatus.com?subject=Plan%20Entreprise" },
     popular: false
   }
 ]

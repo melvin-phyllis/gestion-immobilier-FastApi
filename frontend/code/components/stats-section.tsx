@@ -46,7 +46,7 @@ export function StatsSection() {
         <div className="rounded-3xl border border-border/60 bg-muted/40 p-6 md:p-10 space-y-4">
           <h3 className="text-2xl font-semibold">Cas client : Leader World Perfect</h3>
           <p className="text-muted-foreground leading-relaxed">
-            Leader World Perfect utilisait auparavant quatre outils pour gérer ses baux. ImmoSphere 360 centralise désormais
+            Leader World Perfect utilisait auparavant quatre outils pour gérer ses baux. Locatus centralise désormais
             l&apos;ensemble des informations (Firebase), automatise les relances SMTP et alimente Stripe pour les paiements.
             Résultat : un suivi consolidé, moins d&apos;impayés et des équipes qui se concentrent sur la relation locataire.
           </p>

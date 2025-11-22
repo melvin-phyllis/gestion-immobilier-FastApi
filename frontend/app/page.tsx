@@ -1,11 +1,9 @@
 "use client";
 
-import { Button } from '@/code/components/ui/button';
-import { Card } from '@/code/components/ui/card';
-import { ArrowRight, BarChart3, Building2, Play, Users } from 'lucide-react';
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import type { IconType } from "react-icons";
 import {
   LuArrowRight,
   LuBuilding2,
@@ -43,47 +41,56 @@ const valuePropositions = [
   },
 ];
 
-const features = [
+type Feature = {
+  title: string;
+  description: string;
+  icon: IconType;
+  bgColor: string;
+  color: string;
+  items: string[];
+};
+
+const features: Feature[] = [
   {
-    title: "Gestion des Biens",
-    description: "Centralisez les informations de vos propriétés",
-    icon: Building2,
-    color: "text-primary",
-    bgColor: "bg-primary/10",
+    title: "Pilotage des biens",
+    description: "Centralisez fiches, documents et historique dans Firebase.",
+    icon: LuBuilding2,
+    bgColor: "bg-sky-100",
+    color: "text-sky-600",
     items: [
-      "Fiches détaillées",
-      "Suivi des travaux",
-      "Historique complet",
-      "Galerie photos"
-    ]
+      "Suivi interventions / prestataires",
+      "Gestion documentaire",
+      "Vue propriétaire consolidée",
+      "Scores d’occupation",
+    ],
   },
   {
-    title: "Gestion des Locataires",
-    description: "Gérez facilement vos relations locataires",
-    icon: Users,
-    color: "text-secondary",
-    bgColor: "bg-secondary/10",
+    title: "Relation locataire",
+    description: "Templates multilingues, journal des messages et statut clair.",
+    icon: LuUsers,
+    bgColor: "bg-emerald-100",
+    color: "text-emerald-600",
     items: [
-      "Dossiers locataires",
-      "Baux numériques",
-      "Communication intégrée",
-      "Quittances automatiques"
-    ]
+      "Workflow onboarding",
+      "Portail self-service",
+      "Notes collaboratives",
+      "Statuts Actif / Intégration / Retard",
+    ],
   },
   {
-    title: "Comptabilité Simplifiée",
-    description: "Suivez revenus et dépenses en temps réel",
-    icon: BarChart3,
-    color: "text-accent",
-    bgColor: "bg-accent/10",
+    title: "Automatisation financière",
+    description: "Stripe Checkout + Nodemailer pour des encaissements 100 % traçables.",
+    icon: LuCreditCard,
+    bgColor: "bg-indigo-100",
+    color: "text-indigo-600",
     items: [
-      "Suivi des loyers",
-      "Rapports fiscaux",
-      "Tableaux de bord",
-      "Export comptable"
-    ]
-  }
-]
+      "Liens de paiement",
+      "Relances planifiées",
+      "Historique quittances",
+      "Exports comptables",
+    ],
+  },
+];
 
 const modules = [
   {
@@ -95,33 +102,13 @@ const modules = [
     icon: LuMailCheck,
     title: "Relances intelligentes",
     description: "Templates dynamiques, envoi SMTP et logs Firebase pour vos rappels.",
-  },
-  {
-    icon: LuCalendarCheck,
-    title: "Opérations terrain",
-    description: "Planning visites, interventions prestataires et tâches multi-sites.",
-  },
-  {
-    icon: LuFileText,
-    title: "Conformité documentaire",
-    description: "Contrats e-signés, archivage sécurisé et piste d’audit RGPD.",
-  },
-  {
-    icon: LuChartBar,
-    title: "Reporting & API",
-    description: "Exports financiers, dashboards PDF et API ouvertes.",
-  },
-  {
-    icon: LuUsers,
-    title: "Support réseau",
-    description: "Accompagnement Leader World Perfect, formation et SLA.",
-  },
+  }
 ];
 
 const pricingPlans = [
   {
     name: "Starter",
-    price: "49 € / mois",
+    price: "32 142 F CFA / mois",
     description: "Pour les bailleurs individuels (< 20 lots).",
     features: [
       "Dashboard Locatus",
@@ -133,7 +120,7 @@ const pricingPlans = [
   },
   {
     name: "Pro",
-    price: "129 € / mois",
+    price: "84 619 F CFA / mois",
     description: "Pour Leader World Perfect et réseaux multi-sites.",
     features: [
       "Jusqu’à 100 lots",
@@ -343,14 +330,20 @@ function HeroSection() {
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4">
-                <Button size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90 gap-2">
+                <Link
+                  href="/login"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-sky-200 transition hover:bg-sky-500"
+                >
                   Commencer gratuitement
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-                <Button size="lg" variant="outline" className="gap-2">
-                  <Play className="h-4 w-4" />
+                  <LuArrowRight className="h-4 w-4" />
+                </Link>
+                <a
+                  href="mailto:yapomariedanielle0@gmail.com?subject=Demande%20de%20d%C3%A9mo"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 transition hover:border-sky-400 hover:text-sky-700"
+                >
+                  <LuShield className="h-4 w-4" />
                   Voir la démo
-                </Button>
+                </a>
               </div>
             </div>
 
@@ -399,39 +392,32 @@ function FeaturesSection() {
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mt-10">
-          {features.map((feature, index) => {
-            const Icon = feature.icon
+          {features.map((feature) => {
+            const Icon = feature.icon;
             return (
-              <Card
-                key={index}
-                className="p-8  shadow-blue-100 transition-all duration-300 hover:-translate-y-1 border-border/50"
+              <article
+                key={feature.title}
+                className="rounded-3xl border border-slate-100 bg-white p-8 shadow-sm shadow-blue-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
               >
                 <div className="space-y-6">
-                  {/* Icon */}
                   <div className={`${feature.bgColor} w-14 h-14 rounded-xl flex items-center justify-center`}>
                     <Icon className={`h-7 w-7 ${feature.color}`} />
                   </div>
-
-                  {/* Content */}
                   <div className="space-y-3">
                     <h3 className="text-2xl font-bold">{feature.title}</h3>
-                    <p className="text-muted-foreground leading-relaxed">
-                      {feature.description}
-                    </p>
+                    <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
                   </div>
-
-                  {/* Feature List */}
                   <ul className="space-y-2">
                     {feature.items.map((item, idx) => (
-                      <li key={idx} className="flex items-center gap-2 text-sm">
+                      <li key={`${feature.title}-${idx}`} className="flex items-center gap-2 text-sm">
                         <div className={`h-1.5 w-1.5 rounded-full ${feature.bgColor}`} />
                         <span>{item}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
-              </Card>
-            )
+              </article>
+            );
           })}
         </div>
         <div id="modules" className="mt-16 space-y-6">
@@ -439,7 +425,7 @@ function FeaturesSection() {
             <p className="text-xs uppercase tracking-[0.4em] text-slate-500">Modules Locatus</p>
             <h3 className="mt-3 text-2xl font-semibold text-slate-900">Relié à Stripe, Firebase et Nodemailer.</h3>
           </div>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2 ">
             {modules.map((module) => {
               const Icon = module.icon;
               return (
@@ -593,7 +579,7 @@ function LandingFooter() {
               </a>
             </li>
             <li>
-              <a href="mailto:support@immosphere360.com" className="hover:text-sky-700">
+              <a href="mailto:support@locatus.com" className="hover:text-sky-700">
                 Support
               </a>
             </li>

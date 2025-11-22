@@ -67,21 +67,21 @@ const writeUserProfile = async (uid: string, payload: Record<string, unknown>) =
 export const authStorage = {
   setSession: (session: AuthResponse) => {
     if (typeof window === "undefined") return;
-    localStorage.setItem("immosphere_token", session.token);
-    localStorage.setItem("immosphere_user", JSON.stringify(session.user));
+    localStorage.setItem("locatus_token", session.token);
+    localStorage.setItem("locatus_user", JSON.stringify(session.user));
   },
   clearSession: () => {
     if (typeof window === "undefined") return;
-    localStorage.removeItem("immosphere_token");
-    localStorage.removeItem("immosphere_user");
+    localStorage.removeItem("locatus_token");
+    localStorage.removeItem("locatus_user");
   },
   getToken: () => {
     if (typeof window === "undefined") return null;
-    return localStorage.getItem("immosphere_token");
+    return localStorage.getItem("locatus_token");
   },
   getUser: (): AuthUser | null => {
     if (typeof window === "undefined") return null;
-    const raw = localStorage.getItem("immosphere_user");
+    const raw = localStorage.getItem("locatus_user");
     if (!raw) return null;
     try {
       return JSON.parse(raw) as AuthUser;

@@ -14,7 +14,7 @@ export function Header() {
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 font-bold text-xl">
           <Building2 className="h-6 w-6 text-primary" />
-          <span>ImmoSphere 360</span>
+          <span>Locatus</span>
         </Link>
 
         {/* Desktop Navigation */}
@@ -31,7 +31,7 @@ export function Header() {
           <Link href="#cas-leader" className="text-sm font-medium hover:text-primary transition-colors">
             Cas client
           </Link>
-          <Link href="mailto:contact@immosphere360.com" className="text-sm font-medium hover:text-primary transition-colors">
+          <Link href="mailto:contact@locatus.com" className="text-sm font-medium hover:text-primary transition-colors">
             Contact
           </Link>
         </nav>
@@ -89,7 +89,7 @@ export function Header() {
               Cas client
             </Link>
             <Link
-              href="mailto:contact@immosphere360.com"
+              href="mailto:contact@locatus.com"
               className="text-sm font-medium hover:text-primary transition-colors"
               onClick={() => setMobileMenuOpen(false)}
             >

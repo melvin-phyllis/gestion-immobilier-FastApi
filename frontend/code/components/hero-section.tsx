@@ -11,7 +11,7 @@ export function HeroSection() {
           <div className="space-y-8 animate-fade-in-up">
             <div className="space-y-4">
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-balance">
-                La plateforme ImmoSphere 360 dédiée aux réseaux de bailleurs
+                La plateforme Locatus dédiée aux réseaux de bailleurs
               </h1>
               <p className="text-lg md:text-xl text-muted-foreground text-pretty leading-relaxed">
                 Automatisez les encaissements Stripe, les relances Nodemailer et le suivi des biens Firebase — un seul cockpit pour Leader World Perfect et vos équipes terrain.
@@ -26,7 +26,7 @@ export function HeroSection() {
                 </Link>
               </Button>
               <Button size="lg" variant="outline" className="gap-2" asChild>
-                <a href="mailto:contact@immosphere360.com?subject=Demande%20de%20d%C3%A9mo">
+                <a href="mailto:contact@locatus.com?subject=Demande%20de%20d%C3%A9mo">
                   <Play className="h-4 w-4" />
                   Organiser une démo
                 </a>
@@ -39,7 +39,7 @@ export function HeroSection() {
             <div className="relative aspect-[4/3] rounded-2xl bg-gradient-to-br from-primary/10 via-secondary/10 to-accent/10 p-8 shadow-2xl">
               <img
                 src="/property-management-dashboard.png"
-                alt="ImmoSphere 360 – Dashboard gestion locative"
+                alt="Locatus – Dashboard gestion locative"
                 className="rounded-lg shadow-lg w-full h-full object-cover"
               />
             </div>

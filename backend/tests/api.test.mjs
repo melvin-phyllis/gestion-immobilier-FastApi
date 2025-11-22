@@ -245,7 +245,7 @@ describe('Payments API', () => {
   });
 
   it('retourne 400 si le montant dépasse la limite autorisée', async () => {
-    const overlyLargeAmount = 1_000_000;
+    const overlyLargeAmount = 700_000_000;
     const response = await request(app)
       .post('/api/payments/checkout')
       .send({
@@ -259,7 +259,7 @@ describe('Payments API', () => {
       })
       .expect(400);
     expect(response.body).toMatchObject({
-      message: expect.stringContaining('inferieur ou egal a 999 999,99'),
+      message: expect.stringContaining('inferieur ou egal a 655 959 993'),
     });
     expect(fakeStripe.checkout.sessions.create).not.toHaveBeenCalled();
   });
@@ -293,7 +293,7 @@ describe('Reminders API', () => {
     expect(response.body.reminders[0]).toMatchObject({
       tenantName: 'Luc Besson',
       propertyName: 'Appartement Canal',
-      amountFormatted: expect.stringContaining('€'),
+      amountFormatted: expect.stringContaining('CFA'),
       paymentMonths: 2,
     });
     expect(response.body.reminders[0].dueDate).toMatch(/^2099-03-01/);

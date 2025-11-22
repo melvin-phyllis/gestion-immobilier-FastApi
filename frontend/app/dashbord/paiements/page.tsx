@@ -52,9 +52,10 @@ type PaymentHistoryEntry = {
   paymentMonths?: number | null;
 };
 
+const STRIPE_MAX_AMOUNT = 655_959_993;
 const currencyFormatter = new Intl.NumberFormat("fr-FR", {
   style: "currency",
-  currency: "EUR",
+  currency: "XOF",
 });
 
 const formatCurrency = (value: number) => currencyFormatter.format(value);
@@ -183,7 +184,7 @@ export default function DashboardPaiements() {
           propertyName: entry.propertyName,
           propertyId: entry.propertyId,
           amount: entry.amount,
-          currency: entry.currency || "eur",
+          currency: entry.currency || "xof",
           paymentStatus: entry.paymentStatus,
           createdAt: entry.createdAt ? new Date(entry.createdAt) : new Date(),
           paidAt: entry.paidAt ? new Date(entry.paidAt) : null,
@@ -244,8 +245,8 @@ export default function DashboardPaiements() {
       toast.error("Montant invalide pour ce locataire.");
       return;
     }
-    if (payment.amount > 999999.99) {
-      toast.error("Le montant total dépasse la limite autorisée par Stripe (999 999,99 €).");
+    if (payment.amount > STRIPE_MAX_AMOUNT) {
+      toast.error("Le montant total dépasse la limite autorisée par Stripe (655 959 993 F CFA).");
       return;
     }
     const normalizedEmail = payment.tenant.email?.trim() ?? "";

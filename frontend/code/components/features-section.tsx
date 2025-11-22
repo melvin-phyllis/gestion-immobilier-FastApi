@@ -53,17 +53,7 @@ const modules = [
     title: "Relances intelligentes",
     description: "Nodemailer + templates dynamiques : emails personnalisés, logs Firebase.",
     icon: MailCheck,
-  },
-  {
-    title: "Opérations terrain",
-    description: "Workflow interventions, planning visites et suivi fournisseur.",
-    icon: Wrench,
-  },
-  {
-    title: "Reporting & API",
-    description: "Exports comptables, dashboards PDF et API pour Leader World Perfect.",
-    icon: FileBarChart,
-  },
+  }
 ]
 
 export function FeaturesSection() {
@@ -115,10 +105,10 @@ export function FeaturesSection() {
 
         <div id="modules" className="mt-16 space-y-6">
           <div className="text-center space-y-2">
-            <p className="text-sm uppercase tracking-[0.4em] text-muted-foreground">Modules ImmoSphere 360</p>
+            <p className="text-sm uppercase tracking-[0.4em] text-muted-foreground">Modules Locatus</p>
             <h3 className="text-2xl md:text-3xl font-semibold">Tout ce qui relie vos équipes terrain aux finances.</h3>
           </div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid md:grid-cols-2 gap-6">
             {modules.map((module) => {
               const Icon = module.icon
               return (

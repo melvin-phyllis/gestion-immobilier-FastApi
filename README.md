@@ -1,4 +1,4 @@
-# ImmoSphere 360
+# Locatus
 
 Plateforme complète de gestion locative destinée aux bailleurs qui souhaitent suivre leurs biens, leurs locataires, les paiements Stripe et déclencher facilement des rappels automatisés par email. Le projet est composé d’un backend Express (API + rappels + Stripe) et d’un frontend Next.js 16/React 19 fortement typé (TypeScript + Tailwind CSS).
 
@@ -67,7 +67,7 @@ Créer `backend/.env` en vous basant sur l’exemple ci-dessous (toutes les clé
 
 ```env
 PORT=4000
-JWT_SECRET=immosphere_dev_secret
+JWT_SECRET=locatus_dev_secret
 CLIENT_ORIGIN=http://localhost:3000
 
 FIREBASE_DATABASE_URL=https://<project>.firebaseio.com/gestion-immobilier
@@ -79,8 +79,8 @@ SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=mon-compte@gmail.com
 SMTP_PASSWORD=motdepasse-secret
-MAIL_FROM="ImmoSphere 360 <mon-compte@gmail.com>"
-MAIL_REPLY_TO=support@immosphere.fr
+MAIL_FROM="Locatus <mon-compte@gmail.com>"
+MAIL_REPLY_TO=support@locatus.com
 APP_URL=http://localhost:3000
 EMAIL_LOGO_URL=http://localhost:3000/logo.png
 # (optionnel) Forcer ou désactiver manuellement le cron de rappels
@@ -152,6 +152,17 @@ Une fois ces secrets obtenus, vous pouvez lancer les étapes suivantes.
 
 4. **Connexion** : créer un utilisateur via `/api/auth/register` ou utiliser Firebase Auth pour créer un compte propriétaire (l’email doit être vérifié).
 
+### Démarrage via Docker
+
+Si vous préférez lancer l’application sans installer Node.js localement :
+
+1. Assurez-vous que `backend/.env` et `frontend/.env.local` sont renseignés.
+2. Construisez et démarrez les conteneurs :
+   ```bash
+   docker compose up --build
+   ```
+3. Les services seront disponibles sur `http://localhost:3000` (frontend) et `http://localhost:4000` (backend API).
+
 ---
 
 ## Scripts utiles
@@ -205,4 +216,4 @@ Une fois ces secrets obtenus, vous pouvez lancer les étapes suivantes.
 - Les PR sont bienvenues pour améliorer la DX, renforcer la sécurité ou proposer de nouvelles intégrations (ex. SMS).
 - Pour toute question sur la configuration (Stripe, Firebase, SMTP), se référer à `ANALYSE_PROJET.md` et `TESTING.md` (ils détaillent les flux et endpoints).
 
-Bonne gestion locative avec **ImmoSphere 360** !
+Bonne gestion locative avec **Locatus** !

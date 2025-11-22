@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Inscription | ImmoSphere",
-  description: "Creez votre espace client ImmoSphere.",
+  title: "Inscription | Locatus",
+  description: "Creez votre espace client Locatus.",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

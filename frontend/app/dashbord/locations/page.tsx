@@ -7,7 +7,7 @@ import { useGestionStore, type Tenant } from "../GestionStore";
 
 const currencyFormatter = new Intl.NumberFormat("fr-FR", {
   style: "currency",
-  currency: "EUR",
+  currency: "XOF",
 });
 
 const formatCurrency = (value: number) => currencyFormatter.format(value);
@@ -177,4 +177,3 @@ export default function DashboardLocations() {
     </section>
   );
 }
-

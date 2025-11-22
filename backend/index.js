@@ -13,7 +13,7 @@ const Stripe = require('stripe');
 require('dotenv').config();
 
 const PORT = process.env.PORT || 4000;
-const JWT_SECRET = process.env.JWT_SECRET || 'immosphere_dev_secret';
+const JWT_SECRET = process.env.JWT_SECRET || 'locatus_dev_secret';
 const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || '';
 const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || '';
 const FIREBASE_DATABASE_URL = process.env.FIREBASE_DATABASE_URL
@@ -41,9 +41,9 @@ const SMTP_PORT = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 587;
 const SMTP_SECURE = parseBooleanEnv(process.env.SMTP_SECURE);
 const SMTP_USER = process.env.SMTP_USER || '';
 const SMTP_PASSWORD = process.env.SMTP_PASSWORD || '';
-const MAIL_FROM_NAME = process.env.MAIL_FROM_NAME || 'ImmoSphere 360';
+const MAIL_FROM_NAME = process.env.MAIL_FROM_NAME || 'Locatus';
 const MAIL_FROM_ADDRESS =
-  process.env.MAIL_FROM_EMAIL || process.env.SMTP_FROM || SMTP_USER || 'no-reply@immosphere.local';
+  process.env.MAIL_FROM_EMAIL || process.env.SMTP_FROM || SMTP_USER || 'no-reply@locatus.local';
 const MAIL_FROM = process.env.MAIL_FROM || `${MAIL_FROM_NAME} <${MAIL_FROM_ADDRESS}>`;
 const MAIL_REPLY_TO = process.env.MAIL_REPLY_TO || null;
 const REMINDER_ENABLED_OVERRIDE = parseBooleanEnv(process.env.REMINDER_ENABLED);
@@ -70,7 +70,32 @@ const MAILER_CONFIGURED = Boolean(mailTransport);
 const REMINDER_ENABLED =
   REMINDER_ENABLED_OVERRIDE !== null ? REMINDER_ENABLED_OVERRIDE : MAILER_CONFIGURED;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
-const currencyFormatter = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+const DISPLAY_CURRENCY = 'XOF';
+const STRIPE_CURRENCY = 'xof';
+const STRIPE_MAX_AMOUNT = 655959993; // 999 999,99 EUR convertis en F CFA
+const ZERO_DECIMAL_CURRENCIES = new Set([
+  'bif',
+  'clp',
+  'djf',
+  'gnf',
+  'jpy',
+  'kmf',
+  'krw',
+  'mga',
+  'pyg',
+  'rwf',
+  'ugx',
+  'vnd',
+  'xaf',
+  'xof',
+  'xpf',
+]);
+const currencyFormatter = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: DISPLAY_CURRENCY });
+
+function computeStripeUnitAmount(amount) {
+  const numeric = Number(amount) || 0;
+  return ZERO_DECIMAL_CURRENCIES.has(STRIPE_CURRENCY) ? Math.round(numeric) : Math.round(numeric * 100);
+}
 
 const DATA_DIR = path.join(__dirname, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
@@ -79,7 +104,7 @@ let inMemoryUsers = [];
 
 const ADMIN_DEFAULT = {
   name: 'Emilie Aubert',
-  email: 'admin@immosphere.fr',
+  email: 'admin@locatus.com',
   password: 'Admin!2024',
   role: 'admin',
   phone: '+33 6 88 77 11 22',
@@ -803,10 +828,10 @@ app.post('/api/payments/checkout', async (req, res, next) => {
     if (!numericAmount || Number.isNaN(numericAmount) || numericAmount <= 0) {
       return res.status(400).json({ message: 'Montant invalide.' });
     }
-    if (numericAmount > 999999.99) {
+    if (numericAmount > STRIPE_MAX_AMOUNT) {
       return res
         .status(400)
-        .json({ message: 'Le montant total doit etre inferieur ou egal a 999 999,99 EUR pour Stripe.' });
+        .json({ message: 'Le montant total doit etre inferieur ou egal a 655 959 993 F CFA pour Stripe.' });
     }
     const normalizedEmail = toCleanString(tenantEmail, { lowercase: true });
     if (!normalizedEmail || !isValidEmail(normalizedEmail)) {
@@ -842,12 +867,12 @@ app.post('/api/payments/checkout', async (req, res, next) => {
       line_items: [
         {
           price_data: {
-            currency: 'eur',
+            currency: STRIPE_CURRENCY,
             product_data: {
               name: propertyName ? `Loyer ${propertyName}` : 'Paiement loyer',
               description: tenantName ? `Locataire: ${tenantName}` : undefined,
             },
-            unit_amount: Math.round(Number(amount) * 100),
+            unit_amount: computeStripeUnitAmount(numericAmount),
           },
           quantity: 1,
         },
@@ -907,7 +932,7 @@ app.get('/api/payments/history', async (req, res, next) => {
       return {
         id: session.id,
         amount: session.amount_total ? Number(session.amount_total) / 100 : null,
-        currency: session.currency || 'eur',
+          currency: session.currency || STRIPE_CURRENCY,
         paymentStatus: session.payment_status,
         sessionStatus: session.status,
         tenantName: metadata.tenantName || null,

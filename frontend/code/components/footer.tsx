@@ -10,8 +10,8 @@ const footerLinks = {
   ],
   entreprise: [
     { label: "À propos", href: "#cas-leader" },
-    { label: "Contact", href: "mailto:contact@immosphere360.com" },
-    { label: "Support", href: "mailto:support@immosphere360.com" },
+    { label: "Contact", href: "mailto:contact@locatus.com" },
+    { label: "Support", href: "mailto:support@locatus.com" },
     { label: "Docs API", href: "/api" }
   ],
   legal: [
@@ -31,7 +31,7 @@ export function Footer() {
           <div className="space-y-4">
             <Link href="/" className="flex items-center gap-2 font-bold text-xl">
               <Building2 className="h-6 w-6 text-primary" />
-              <span>ImmoSphere 360</span>
+              <span>Locatus</span>
             </Link>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Suite imaginée pour Leader World Perfect : encaissements Stripe, relances SMTP et cockpit Firebase.
@@ -93,7 +93,7 @@ export function Footer() {
         {/* Bottom Bar */}
         <div className="mt-16 pt-8 border-t border-border flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} ImmoSphere 360 — Tous droits réservés.
+            © {new Date().getFullYear()} Locatus — Tous droits réservés.
           </p>
           <div className="flex gap-4">
             <Link href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">

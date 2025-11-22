@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Connexion | ImmoSphere",
-  description: "Accedez a votre tableau de bord ImmoSphere.",
+  title: "Connexion | Locatus",
+  description: "Accedez a votre tableau de bord Locatus.",
 };
 
 export default function Layout({

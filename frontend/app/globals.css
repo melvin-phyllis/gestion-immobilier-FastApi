@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @plugin "daisyui";
 
-:root[data-theme='immosphere'] {
+:root[data-theme='locatus'] {
   color-scheme: light;
   --p: 14 116 210;
   --pc: 240 249 255;

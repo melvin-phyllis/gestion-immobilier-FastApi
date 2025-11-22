@@ -63,8 +63,8 @@ const initialProperties: Property[] = [
     status: "occupied",
     type: "Loft",
     bedrooms: 3,
-    rent: 1650,
-    charges: 180,
+    rent: 1082334,
+    charges: 118073,
     ownerId: "admin-1",
   },
   {
@@ -74,8 +74,8 @@ const initialProperties: Property[] = [
     status: "vacant",
     type: "Studio",
     bedrooms: 1,
-    rent: 890,
-    charges: 90,
+    rent: 583804,
+    charges: 59036,
     ownerId: "admin-1",
   },
   {
@@ -85,8 +85,8 @@ const initialProperties: Property[] = [
     status: "occupied",
     type: "Local commercial",
     bedrooms: 0,
-    rent: 2050,
-    charges: 230,
+    rent: 1344718,
+    charges: 150871,
     ownerId: "admin-1",
   },
 ];

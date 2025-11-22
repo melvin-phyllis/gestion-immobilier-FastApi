@@ -58,9 +58,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }, [router]);
 
   const initials = useMemo(() => {
-    if (!currentUser?.name) return "IM";
+    if (!currentUser?.name) return "LO";
     const [first = "", second = ""] = currentUser.name.split(" ");
-    return `${first[0] ?? ""}${second[0] ?? ""}`.toUpperCase() || "IM";
+    return `${first[0] ?? ""}${second[0] ?? ""}`.toUpperCase() || "LO";
   }, [currentUser]);
 
   const handleLogout = async () => {
@@ -91,8 +91,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             href="/"
             className="flex items-center gap-3 rounded-2xl border border-sky-100 bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm"
           >
-            <span className="rounded-xl bg-sky-500/90 px-2 py-1 text-xs uppercase tracking-[0.35em] text-white">IM</span>
-            ImmoSphere 360
+            <span className="rounded-xl bg-sky-500/90 px-2 py-1 text-xs uppercase tracking-[0.35em] text-white">LO</span>
+            Locatus
           </Link>
 
           <div className="mt-8 space-y-1 text-sm text-slate-500">

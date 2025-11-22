@@ -1,4 +1,4 @@
-# Modèle conceptuel & logique – ImmoSphere 360
+# Modèle conceptuel & logique – Locatus
 
 Ce document synthétise la structure fonctionnelle des données manipulées par l’API Express et le front Next.js. Il illustre les entités métiers, leurs relations, ainsi que leur déclinaison logique dans les stockages actuels (Firebase Realtime Database + fichiers JSON locaux).
 

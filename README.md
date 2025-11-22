@@ -25,15 +25,15 @@ Plateforme complète de gestion locative destinée aux bailleurs qui souhaitent 
 
 | Couche     | Techno                                      | Rôle principal                                                                 |
 |------------|---------------------------------------------|---------------------------------------------------------------------------------|
-| Backend    | Node.js 22 + Express 5                      | API REST, orchestration Stripe/Nodemailer, rappels cron, persistance Firebase |
+| Backend    | FastAPI (Python 3.12)                       | API REST, Stripe, emails SMTP, cron APScheduler, persistance Firebase/JSON    |
 | Frontend   | Next.js 16 + React 19 + TypeScript          | Interface propriétaire, pages dashboard, intégration Stripe côté client       |
 | UI         | TailwindCSS 4 + Daisy UI                    | Design system léger & responsive                                               |
 | State      | Zustand 5                                   | Store centralisé pour locataires/propriétés/messages                           |
 | Auth       | Firebase Auth                               | Session propriétaire + verification email                                     |
 | Persistance| Firebase Realtime DB (+ JSON local users)   | Stocks propriétaires, locataires, propriétés (Firebase) + utilisateurs (JSON) |
 | Paiement   | Stripe Checkout                             | Sessions de paiement et suivi historique                                      |
-| Emails     | Nodemailer (SMTP)                           | Rappels automatiques + messages personnalisés via serveur SMTP                |
-| Cron       | node-cron                                   | Relances automatiques 7 jours avant la prochaine échéance                     |
+| Emails     | SMTP via aiosmtplib                         | Rappels automatiques + messages personnalisés via serveur SMTP                |
+| Cron       | APScheduler                                 | Relances automatiques 7 jours avant la prochaine échéance                     |
 
 ---
 
@@ -63,32 +63,7 @@ Plateforme complète de gestion locative destinée aux bailleurs qui souhaitent 
 ## Configuration des environnements
 
 ### Backend `.env`
-Créer `backend/.env` en vous basant sur l’exemple ci-dessous (toutes les clés sont nécessaires pour activer l’intégralité des fonctionnalités) :
-
-```env
-PORT=4000
-JWT_SECRET=locatus_dev_secret
-CLIENT_ORIGIN=http://localhost:3000
-
-FIREBASE_DATABASE_URL=https://<project>.firebaseio.com/gestion-immobilier
-FIREBASE_DATABASE_SECRET= # (optionnel si lecture publique)
-DEFAULT_OWNER_ID=admin-1
-
-STRIPE_SECRET_KEY=sk_test_xxx
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=mon-compte@gmail.com
-SMTP_PASSWORD=motdepasse-secret
-MAIL_FROM="Locatus <mon-compte@gmail.com>"
-MAIL_REPLY_TO=support@locatus.com
-APP_URL=http://localhost:3000
-EMAIL_LOGO_URL=http://localhost:3000/logo.png
-# (optionnel) Forcer ou désactiver manuellement le cron de rappels
-REMINDER_ENABLED=true
-```
-
-> ⚠️ Le SMTP doit accepter les connexions depuis votre serveur (Mailtrap, Gmail App Password, etc.).
-> `REMINDER_ENABLED` est facultatif : laissez-le vide pour déclencher automatiquement le cron si le SMTP est configuré.
+Nouveau backend FastAPI. Créez `backend/.env` à partir de l’exemple `backend/.env.example` (fourni) et renseignez vos clés : Stripe, SMTP, Firebase, JWT, etc. Le cron s’active si SMTP est configuré ou `REMINDER_ENABLED=true`.
 
 ### Frontend `.env.local`
 Dans `frontend/.env.local` :
@@ -133,24 +108,26 @@ Une fois ces secrets obtenus, vous pouvez lancer les étapes suivantes.
 1. **Cloner le dépôt**
    ```bash
    git clone <repo-url>
-   cd gestion
+   cd projet-immobilier
    ```
 
-2. **Installer backend**
+2. **Installer backend (FastAPI)**
    ```bash
    cd backend
-   npm install
-   npm run dev        # http://localhost:4000
+   python -m venv .venv
+   .venv\\Scripts\\activate  # Windows
+   pip install -r requirements.txt
+   uvicorn app.main:app --reload --port 4000
    ```
 
-3. **Installer frontend**
+3. **Installer frontend (Next.js)**
    ```bash
    cd ../frontend
    npm install
    npm run dev        # http://localhost:3000
    ```
 
-4. **Connexion** : créer un utilisateur via `/api/auth/register` ou utiliser Firebase Auth pour créer un compte propriétaire (l’email doit être vérifié).
+4. **Connexion** : authentification via Firebase Auth (front) ou endpoints JWT `/api/auth/*` côté FastAPI (tests).
 
 ### Démarrage via Docker
 
